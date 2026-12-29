@@ -107,12 +107,12 @@ if "%1" == "test" goto test_cmd
 	-Ilibddoc\src^
 	-Ilibddoc\common\source^
 	-Idmd\compiler\src^
-	-ofbin\dscanner.exe
+	-ofbin\dlint.exe
 goto eof
 
 :test_cmd
 @echo on
-set TESTNAME="bin\dscanner-unittest"
+set TESTNAME="bin\dlint-unittest"
 %DC% %MFLAGS% ^
 	%STD%^
 	%LIBDPARSE%^

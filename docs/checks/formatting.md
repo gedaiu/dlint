@@ -2,7 +2,7 @@
 
 Where braces, blank lines, attributes and declarations go.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`alias_syntax`](#alias_syntax) · [`allman_braces`](#allman_braces) · [`always_curly`](#always_curly) · [`attribute_line`](#attribute_line) · [`call_wrap`](#call_wrap) · [`callee_below_caller`](#callee_below_caller) · [`declaration_spacing`](#declaration_spacing) · [`declare_near_use`](#declare_near_use) · [`function_attribute`](#function_attribute) · [`if_constraints_indent`](#if_constraints_indent) · [`imports_sortedness`](#imports_sortedness) · [`local_import`](#local_import) · [`long_line`](#long_line) · [`number_style`](#number_style) · [`statement_spacing`](#statement_spacing)
 

@@ -50,11 +50,11 @@ OBJ_BY_DC_DIR = $(sort $(dir $(OBJ_BY_DC)))
 UT_OBJ_BY_DC = $(addprefix $(UT_OBJ_DIR)/$(DC)/, $(PROJECT_OBJ))
 UT_OBJ_BY_DC_DIR = $(sort $(dir $(UT_OBJ_BY_DC)))
 
-DSCANNER_BIN = bin/dscanner
-DSCANNER_BIN_DIR = $(dir $(DSCANNER_BIN))
-UT_DSCANNER_BIN = bin/dscanner-unittest
-UT_DSCANNER_LIB = bin/$(DC)/dscanner-unittest-lib.a
-UT_DSCANNER_LIB_DIR = $(dir $(UT_DSCANNER_LIB))
+DLINT_BIN = bin/dlint
+DLINT_BIN_DIR = $(dir $(DLINT_BIN))
+UT_DLINT_BIN = bin/dlint-unittest
+UT_DLINT_LIB = bin/$(DC)/dlint-unittest-lib.a
+UT_DLINT_LIB_DIR = $(dir $(UT_DLINT_LIB))
 
 INCLUDE_PATHS = \
 	-Isrc \
@@ -145,7 +145,7 @@ docs/examples/%: ;
 # a dependency list that is not there yet is written by the compile that needs it
 %.dep: ;
 
-${DSCANNER_BIN}: ${GITHASH} ${OBJ_BY_DC} | ${DSCANNER_BIN_DIR}
+${DLINT_BIN}: ${GITHASH} ${OBJ_BY_DC} | ${DLINT_BIN_DIR}
 	${DC} ${OBJ_BY_DC} ${WRITE_TO_TARGET_NAME}
 
 ${OBJ_BY_DC}: | ${OBJ_BY_DC_DIR}
@@ -158,15 +158,15 @@ ${UT_OBJ_BY_DC}: | ${UT_OBJ_BY_DC_DIR}
 ${UT_OBJ_BY_DC_DIR}:
 	mkdir -p $@
 
-${DSCANNER_BIN_DIR}:
+${DLINT_BIN_DIR}:
 	mkdir -p $@
 
-${UT_DSCANNER_LIB_DIR}:
+${UT_DLINT_LIB_DIR}:
 	mkdir -p $@
 
-all: ${DSCANNER_BIN}
-ldc: ${DSCANNER_BIN}
-gdc: ${DSCANNER_BIN}
+all: ${DLINT_BIN}
+ldc: ${DLINT_BIN}
+gdc: ${DLINT_BIN}
 
 githash: ${GITHASH}
 
@@ -177,26 +177,26 @@ debug: ${GITHASH}
 	${DC} -w -g -Jbin -Jdocs/examples -ofdsc ${VERSIONS} ${DEBUG_VERSIONS} ${INCLUDE_PATHS} ${SRC}
 
 # compile the dependencies separately, s.t. their unittests don't get executed
-${UT_DSCANNER_LIB}: ${LIB_SRC} | ${UT_DSCANNER_LIB_DIR}
+${UT_DLINT_LIB}: ${LIB_SRC} | ${UT_DLINT_LIB_DIR}
 	${DC} ${DC_DEBUG_FLAGS} -c ${VERSIONS} ${INCLUDE_PATHS} ${LIB_SRC} ${WRITE_TO_TARGET_NAME}
 
-test: ${UT_DSCANNER_BIN}
+test: ${UT_DLINT_BIN}
 
-${UT_DSCANNER_BIN}: ${GITHASH} ${UT_OBJ_BY_DC} ${UT_DSCANNER_LIB} | ${DSCANNER_BIN_DIR}
-	${DC} ${UT_DSCANNER_LIB} ${UT_OBJ_BY_DC} ${WRITE_TO_TARGET_NAME}
-	./${UT_DSCANNER_BIN}
+${UT_DLINT_BIN}: ${GITHASH} ${UT_OBJ_BY_DC} ${UT_DLINT_LIB} | ${DLINT_BIN_DIR}
+	${DC} ${UT_DLINT_LIB} ${UT_OBJ_BY_DC} ${WRITE_TO_TARGET_NAME}
+	./${UT_DLINT_BIN}
 
-lint: ${DSCANNER_BIN}
-	./${DSCANNER_BIN} --styleCheck src
+lint: ${DLINT_BIN}
+	./${DLINT_BIN} --styleCheck src
 
 clean:
 	rm -rf dsc
 	rm -rf bin
 	rm -rf ${OBJ_DIR}
-	rm -f dscanner-report.json
+	rm -f dlint-report.json
 
 report: all
-	dscanner --report src > src/dscanner-report.json
+	./${DLINT_BIN} --report src > src/dlint-report.json
 	sonar-runner
 
 release:

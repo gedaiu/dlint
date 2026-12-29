@@ -27,7 +27,7 @@ struct CheckCategory
 	/// What the checks of the group have in common
 	string description;
 
-	/// The dscanner.yaml names of the checks, in alphabetical order
+	/// The dlint.yaml names of the checks, in alphabetical order
 	string[] checks;
 }
 
@@ -97,7 +97,7 @@ struct CheckExample
 	/// The same code written so that the check reports nothing
 	string fixed;
 
-	/// The dscanner.yaml the example needs, or null when enabling the check is enough
+	/// The dlint.yaml the example needs, or null when enabling the check is enough
 	string yaml;
 
 	/// Renders the settings and source examples for a single check.
@@ -192,7 +192,7 @@ string categoryPage(const CheckCategory category)
 	return [
 		"# " ~ category.title,
 		category.description,
-		"This file is generated with `dscanner --configReference README.md`. Every example in it is run by "
+		"This file is generated with `dlint --configReference README.md`. Every example in it is run by "
 			~ "the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).",
 		CheckReference.checkLinks(category, ""),
 		sections.join("\n\n"),
@@ -258,7 +258,7 @@ private struct CheckReference
 			tableCell(sentence(option.description)));
 	}
 
-	/// A description that names checks the way dscanner.yaml does and ends with a full stop
+	/// A description that names checks the way dlint.yaml does and ends with a full stop
 	static string sentence(string description)
 	{
 		import std.regex : ctRegex, replaceAll;
@@ -354,7 +354,7 @@ ExampleFiles exampleFiles(string check, string description)
 	return files;
 }
 
-/// The example of the check with the given dscanner.yaml name
+/// The example of the check with the given dlint.yaml name
 CheckExample exampleOf(string check)
 {
 	switch (check)
@@ -607,7 +607,7 @@ unittest
 
 	import std.path : buildPath;
 
-	enum hint = " is out of date; run `dscanner --configReference README.md`";
+	enum hint = " is out of date; run `dlint --configReference README.md`";
 	const readme = readText("README.md");
 
 	assert(readme == withReference(readme), "README.md" ~ hint);

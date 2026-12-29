@@ -23,7 +23,7 @@ environment:
 skip_tags: false
 branches:
   only:
-    - master
+    - gis-main
     - /^v\d+\.\d+\.\d+([+-]\S*)*$/
 
 init:
@@ -116,14 +116,14 @@ test_script:
  - build.bat
 
 deploy:
-  release: dscanner-v$(appveyor_build_version)
-  description: 'DScanner release'
+  release: dlint-v$(appveyor_build_version)
+  description: 'dlint release'
   provider: GitHub
   auth_token:
     secure: FhQH4pdE0v2jKANNhX5wlm1oKBfizXyArWUskWfL/bmxaTaLjeyduTzotBTzNQ4p
-  artifact: bin\dscanner.exe            # upload D-Scanner binary
+  artifact: bin\dlint.exe            # upload dlint binary
   draft: false
   prerelease: true
   on:
-    branch: master                 # release from master branch only
+    branch: gis-main               # release from gis-main branch only
     appveyor_repo_tag: true        # deploy on tag push only

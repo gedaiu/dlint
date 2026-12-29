@@ -2,7 +2,7 @@
 
 How modules, types and parameters are divided.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`cross_layer_import`](#cross_layer_import) · [`duplicate_code`](#duplicate_code) · [`explicit_return_type`](#explicit_return_type) · [`feature_envy`](#feature_envy) · [`flag_params`](#flag_params) · [`forbidden_imports`](#forbidden_imports) · [`forwarding_class`](#forwarding_class) · [`hidden_concept`](#hidden_concept) · [`hybrid_class`](#hybrid_class) · [`parameter_clump`](#parameter_clump) · [`public_import_only_module`](#public_import_only_module)
 

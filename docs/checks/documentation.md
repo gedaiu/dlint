@@ -2,7 +2,7 @@
 
 Doc comments on public declarations and the comments inside the code.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`closing_brace_comment`](#closing_brace_comment) · [`commented_code`](#commented_code) · [`has_public_example`](#has_public_example) · [`max_comment_lines`](#max_comment_lines) · [`properly_documented_public_functions`](#properly_documented_public_functions) · [`undocumented_declaration`](#undocumented_declaration)
 

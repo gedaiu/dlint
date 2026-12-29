@@ -7,7 +7,7 @@ module dscanner.dscanner_version;
 
 import std.string : strip;
 
-/// Human-readable D-Scanner version.
+/// Human-readable dlint version.
 
 version (built_with_dub)
 {

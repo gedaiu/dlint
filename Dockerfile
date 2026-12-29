@@ -2,9 +2,9 @@ FROM busybox
 
 MAINTAINER "DLang Community <community@dlang.io>"
 
-COPY bin/dscanner /dscanner
-RUN chmod +x /dscanner
+COPY bin/dlint /dlint
+RUN chmod +x /dlint
 
 WORKDIR /src
 
-ENTRYPOINT [ "/dscanner" ]
+ENTRYPOINT [ "/dlint" ]

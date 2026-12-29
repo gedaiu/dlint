@@ -84,7 +84,7 @@ ubyte[] readFile(string fileName)
 
 private void processBOM(ref ubyte[] sourceCode, string fname)
 {
-	enum spec = "D-Scanner does not support %s-encoded files (%s)";
+	enum spec = "dlint does not support %s-encoded files (%s)";
 	const BOMSeq bs = sourceCode.getBOM;
 
 	with(BOM) switch (bs.schema)

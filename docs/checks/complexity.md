@@ -2,7 +2,7 @@
 
 Functions that branch, nest or chain more than a reader can follow.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`cyclomatic_complexity`](#cyclomatic_complexity) · [`early_return`](#early_return) · [`else_if_chain`](#else_if_chain) · [`enforce`](#enforce) · [`max_boolean_operators`](#max_boolean_operators) · [`member_chain`](#member_chain) · [`nested_if`](#nested_if) · [`nested_loop`](#nested_loop) · [`param_mutation`](#param_mutation) · [`polymorphism`](#polymorphism)
 

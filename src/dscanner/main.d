@@ -32,9 +32,11 @@ import dscanner.analysis.run;
 import dscanner.analysis.config;
 import dscanner.analysis.config_reference : CATEGORIES, CHECKS_FOLDER, categoryPage,
 	referenceText = configReference, withReference;
-import dscanner.analysis.config_yaml : iniConfigToYaml, parseYamlConfig, toYaml, yamlDefaultConfig;
+import dscanner.analysis.config_yaml : toYaml, yamlDefaultConfig;
 import dscanner.analysis.autofix : listAutofixes;
 import dscanner.analysis.cross_layer_import : LayersFileException;
+import dscanner.config_files : configurationLocation, convertIniConfig, defaultConfigTarget, findProjectConfig,
+	readConfigFile;
 import dscanner.dscanner_version;
 import dscanner.utils;
 
@@ -215,8 +217,8 @@ else
 
 	if (options.explore)
 	{
-		stdout.writeln("D-Scanner: Scanning...");
-		stderr.writeln("D-Scanner: No new astronomical objects discovered.");
+		stdout.writeln("dlint: Scanning...");
+		stderr.writeln("dlint: No new astronomical objects discovered.");
 		return 1;
 	}
 
@@ -284,9 +286,9 @@ else
 		options.errorFormat = "pretty";
 	}
 
-	if (needsProjectConfig && options.configLocation is null && tryFindConfigurationLocation() is null)
+	if (needsProjectConfig && options.configLocation is null && findProjectConfig(getcwd()) is null)
 	{
-		stderr.writefln("No dscanner.yaml or dscanner.ini found in %s or any of its parent folders.", getcwd());
+		stderr.writefln("No dlint.yaml found in %s or any of its parent folders.", getcwd());
 		return 1;
 	}
 
@@ -336,7 +338,7 @@ private int runCommand(CommandLineOptions options, string[] args, string[] expan
 
 	if (options.defaultConfig)
 	{
-		string s = buildPath(dirName(getConfigurationLocation()), CONFIG_FILE_NAMES[0]);
+		const s = defaultConfigTarget(getcwd());
 		mkdirRecurse(dirName(s));
 		writeln("Writing default config file to ", s);
 		std.file.write(s, toYaml(yamlDefaultConfig()));
@@ -345,7 +347,18 @@ private int runCommand(CommandLineOptions options, string[] args, string[] expan
 
 	if (options.convertConfig)
 	{
-		return ConfigurationFiles.convertIniConfig(options.configLocation) ? 0 : 1;
+		try
+		{
+			const converted = convertIniConfig(options.configLocation, getcwd());
+			writefln("Wrote %s. It now takes precedence over %s, which you can delete.",
+				converted.yamlPath, converted.iniPath);
+			return 0;
+		}
+		catch (Exception error)
+		{
+			stderr.writeln(error.msg);
+			return 1;
+		}
 	}
 
 	if (options.configReference && args.length > 1)
@@ -431,13 +444,13 @@ private int runCommand(CommandLineOptions options, string[] args, string[] expan
 	int runAnalysis()
 	{
 		auto config = defaultStaticAnalysisConfig();
-		string s = options.configLocation is null ? getConfigurationLocation() : options.configLocation;
+		string s = options.configLocation is null ? configurationLocation(getcwd()) : options.configLocation;
 
 		try
 		{
 			if (s.exists())
 			{
-				config = ConfigurationFiles.readConfigFile(s);
+				config = readConfigFile(s);
 			}
 		}
 		catch (Exception error)
@@ -572,7 +585,7 @@ void printHelp(string programName)
 	stdout.writefln(`
     Usage: %1$s <options>
 
-Lint every D file under the current folder, using the dscanner.ini from the
+Lint every D file under the current folder, using the dlint.yaml from the
 current folder or one of its parents:
     %1$s
 
@@ -603,7 +616,7 @@ Options:
 
     --tokenDump <file>
         Dump token information from the lexer. This option is mostly useful for
-        developing D-Scanner or its supporting libraries itself. You probably
+        developing dlint or its supporting libraries itself. You probably
         dont't want to use this, and this feature may be removed in the future.
 
     --highlight <file>
@@ -625,7 +638,7 @@ Options:
         directories.
 
     --exclude <file | directory>..., <file | directory>
-        Specify files or directories that will be ignored by D-Scanner.
+        Specify files or directories that will be ignored by dlint.
 
     --syntaxCheck <file>, -s <file>
         Lexes and parses sourceFile, printing the line and column number of
@@ -656,7 +669,7 @@ Options:
         - {type}: "error" or "warn", uppercase variants: {Type}, {TYPE},
         - {type2}: "error" or "warning", uppercase variants: {Type2}, {TYPE2}
         - {message}: human readable message such as "Variable c is never used."
-        - {name}: D-Scanner check name such as "unused_variable_check"
+        - {name}: dlint check name such as "unused_variable_check"
         - {context}: "\n<source code>\n  ^^^^^ here"
         - {supplemental}: for supplemental messages, each one formatted using
                           this same format string, tab indented, type = "hint".
@@ -705,19 +718,19 @@ Options:
 
     --config <file>
         Use the given configuration file instead of the default located in
-        $HOME/.config/dscanner/dscanner.ini
+        $HOME/.config/dlint/dlint.yaml
 
     --defaultConfig
-        Generates a default dscanner.yaml for the static analysis checks, next
+        Generates a default dlint.yaml for the static analysis checks, next
         to the configuration file in use.
 
     --configReference <file>
-        Prints the reference of every dscanner.yaml setting as Markdown. With
+        Prints the reference of every dlint.yaml setting as Markdown. With
         a file, such as README.md, rewrites the part of that file between its
         config-reference marker lines and the files in docs/checks beside it.
 
     --convertConfig
-        Writes a dscanner.yaml that behaves like the dscanner.ini of the
+        Writes a dlint.yaml that behaves like the dscanner.ini of the
         current folder or of its nearest parent, next to that file. Use
         --config to convert a dscanner.ini somewhere else.
 
@@ -726,162 +739,8 @@ Options:
         is specified.
 
     --applySingle
-        when running "dscanner fix", automatically apply all fixes that have
+        when running "dlint fix", automatically apply all fixes that have
         only one auto-fix.`,
 
     programName, defaultErrorFormat, errorFormatMap);
-}
-
-private static immutable CONFIG_FILE_NAMES = ["dscanner.yaml", "dscanner.yml", "dscanner.ini"];
-
-private struct ConfigurationFiles
-{
-	/// Reads a dscanner.yaml, or a dscanner.ini when the file has another extension
-	static auto readConfigFile(string path)
-	{
-		if ([".yaml", ".yml"].canFind(path.extension))
-		{
-			return parseYamlConfig(readText(path), path);
-		}
-
-		auto config = defaultStaticAnalysisConfig();
-		readINIFile(config, path);
-		return config;
-	}
-
-	/// Writes the dscanner.yaml of a dscanner.ini next to it, and reports whether it did
-	static bool convertIniConfig(string requestedPath)
-	{
-		auto iniPath = requestedPath;
-		auto folders = pathSplitter(getcwd()).array;
-
-		while (iniPath is null && folders.length && !exists(buildPath(buildPath(folders), "dscanner.ini")))
-		{
-			folders.popBack();
-		}
-
-		if (iniPath is null && folders.length)
-		{
-			iniPath = buildPath(buildPath(folders), "dscanner.ini");
-		}
-
-		if (iniPath is null || !exists(iniPath))
-		{
-			stderr.writefln("No dscanner.ini found in %s or any of its parent folders.", getcwd());
-			return false;
-		}
-
-		const yamlPath = buildPath(dirName(iniPath), CONFIG_FILE_NAMES[0]);
-
-		if (exists(yamlPath))
-		{
-			stderr.writefln("%s already exists.", yamlPath);
-			return false;
-		}
-
-		auto config = defaultStaticAnalysisConfig();
-		readINIFile(config, iniPath);
-		std.file.write(yamlPath, iniConfigToYaml(config));
-		writefln("Wrote %s. It now takes precedence over %s, which you can delete.", yamlPath, iniPath);
-		return true;
-	}
-
-	/// The configuration file of a folder, where a dscanner.yaml wins over a dscanner.ini, or null
-	static string configFileIn(string folder)
-	{
-		foreach (name; CONFIG_FILE_NAMES)
-		{
-			if (exists(buildPath(folder, name)))
-			{
-				return buildPath(folder, name);
-		}
-			}
-
-		return null;
-	}
-
-	/// The folder of the configuration file that is used when a project has none
-	static string defaultConfigurationFolder()
-	{
-		import std.process : environment;
-		import std.exception : enforce;
-
-		version (useXDG)
-		{
-			string configDir = environment.get("XDG_CONFIG_HOME", null);
-
-			if (configDir is null)
-			{
-				configDir = environment.get("HOME", null);
-				enforce(configDir !is null, "Both $XDG_CONFIG_HOME and $HOME are unset");
-				configDir = buildPath(configDir, ".config", "dscanner");
-			}
-			else
-				configDir = buildPath(configDir, "dscanner");
-
-			return configDir;
-		}
-		else version (Windows)
-		{
-			string configDir = environment.get("APPDATA", null);
-			enforce(configDir !is null, "%APPDATA% is unset");
-			configDir = buildPath(configDir, "dscanner");
-			return configDir;
-		}
-	}
-}
-
-version (linux) version = useXDG;
-version (BSD) version = useXDG;
-version (FreeBSD) version = useXDG;
-version (OpenBSD) version = useXDG;
-version (NetBSD) version = useXDG;
-version (DragonflyBSD) version = useXDG;
-version (OSX) version = useXDG;
-
-/// Searches the current directory and its parents for a configuration file.
-string tryFindConfigurationLocation()
-{
-	auto path = pathSplitter(getcwd());
-	string result;
-
-	while (!path.empty)
-	{
-		result = ConfigurationFiles.configFileIn(buildPath(path));
-
-		if (result !is null)
-		{
-			break;
-		}
-
-		path.popBack();
-	}
-
-	if (path.empty)
-	{
-		return null;
-	}
-
-	return result;
-}
-
-/// Returns the nearest project configuration path or the default path.
-string getConfigurationLocation()
-{
-	immutable config = tryFindConfigurationLocation();
-
-	if (config !is null)
-	{
-		return config;
-	}
-
-	return getDefaultConfigurationLocation();
-}
-
-/// Uses `dscanner.yaml` by default, or `dscanner.ini` when it is the only configuration present.
-string getDefaultConfigurationLocation()
-{
-	const folder = ConfigurationFiles.defaultConfigurationFolder();
-	const existing = ConfigurationFiles.configFileIn(folder);
-	return existing is null ? buildPath(folder, CONFIG_FILE_NAMES[0]) : existing;
 }

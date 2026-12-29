@@ -1,4 +1,4 @@
-# Formatting that `dscanner fix` writes
+# Formatting that `dlint fix` writes
 format:
   # Formatting brace style for automatic fixes (allman, otbs, stroustrup, knr)
   brace_style: allman

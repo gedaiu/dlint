@@ -17,11 +17,11 @@
 # Subversion
 .svn/
 
-# D Scanner binaries
+# dlint binaries
 /bin
 
 # Static analysis reports
-dscanner-report.json
+dlint-report.json
 
 # Object files
 *.o

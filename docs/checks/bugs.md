@@ -2,7 +2,7 @@
 
 Code that is likely wrong or that behaves differently from how it reads.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`asm_style`](#asm_style) · [`auto_function`](#auto_function) · [`auto_ref_assignment`](#auto_ref_assignment) · [`backwards_range`](#backwards_range) · [`body_on_disabled_func`](#body_on_disabled_func) · [`builtin_property_names`](#builtin_property_names) · [`catch_control_flow`](#catch_control_flow) · [`constructor`](#constructor) · [`delete`](#delete) · [`exception`](#exception) · [`http_timeout`](#http_timeout) · [`if_else_same`](#if_else_same) · [`incorrect_infinite_range`](#incorrect_infinite_range) · [`label_var_same_name`](#label_var_same_name) · [`lambda_return`](#lambda_return) · [`length_subtraction`](#length_subtraction) · [`logical_precedence`](#logical_precedence) · [`mismatched_args`](#mismatched_args) · [`object_const`](#object_const) · [`opequals_tohash`](#opequals_tohash) · [`static_if_else`](#static_if_else) · [`trust_too_much`](#trust_too_much) · [`unused_result`](#unused_result) · [`useless_assert`](#useless_assert) · [`vcall_in_ctor`](#vcall_in_ctor)
 

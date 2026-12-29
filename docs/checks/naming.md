@@ -2,7 +2,7 @@
 
 Names of modules, types, functions and variables.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`module_name_matches_file`](#module_name_matches_file) · [`negative_names`](#negative_names) · [`style`](#style) · [`vague_names`](#vague_names)
 

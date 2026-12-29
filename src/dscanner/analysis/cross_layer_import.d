@@ -18,7 +18,7 @@ extern (C++) final class CrossLayerImportCheck(AST) : BaseAnalyzerDmd
 		~ "one, or move the code into a module that has one.";
 
 	enum string DISCOVERY_HINT = "\nIt was picked up as the nearest layers.json above %s. If it is not a layer "
-		~ "configuration, set `cross_layer_import.layers_file` in dscanner.yaml to the one that is, or disable "
+		~ "configuration, set `cross_layer_import.layers_file` in dlint.yaml to the one that is, or disable "
 		~ "`cross_layer_import`.";
 
 	Layers layers;
@@ -568,7 +568,7 @@ unittest
 	assert(collectExceptionMsg!LayersFileException(new CrossLayerImportCheck!ASTCodegen(sourceFile))
 		== dataFile ~ ": `layers.building.fields` has unknown key(s) render_height\n"
 		~ "It was picked up as the nearest layers.json above " ~ sourceFile ~ ". If it is not a layer "
-		~ "configuration, set `cross_layer_import.layers_file` in dscanner.yaml to the one that is, or disable "
+		~ "configuration, set `cross_layer_import.layers_file` in dlint.yaml to the one that is, or disable "
 		~ "`cross_layer_import`.");
 
 	assert(collectExceptionMsg!LayersFileException(

@@ -2,7 +2,7 @@
 
 How unit tests are named, written and annotated.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`assert_without_msg`](#assert_without_msg) · [`explicitly_annotated_unittests`](#explicitly_annotated_unittests) · [`max_asserts`](#max_asserts) · [`nondeterministic_tests`](#nondeterministic_tests) · [`test_conditionals`](#test_conditionals) · [`test_imports_subject`](#test_imports_subject) · [`test_loops`](#test_loops) · [`test_name_should`](#test_name_should) · [`unittest_string_name`](#unittest_string_name)
 

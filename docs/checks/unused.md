@@ -2,7 +2,7 @@
 
 Code that can be removed without changing what the program does.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`could_be_immutable`](#could_be_immutable) · [`final_attribute`](#final_attribute) · [`redundant_attributes`](#redundant_attributes) · [`redundant_parens`](#redundant_parens) · [`redundant_storage_classes`](#redundant_storage_classes) · [`unused_imports`](#unused_imports) · [`unused_label`](#unused_label) · [`unused_parameter`](#unused_parameter) · [`unused_variable`](#unused_variable) · [`useless_initializer`](#useless_initializer)
 

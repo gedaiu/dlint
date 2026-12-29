@@ -2,7 +2,7 @@
 
 Hidden allocations and indirection in code that has to be fast.
 
-This file is generated with `dscanner --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
 
 [`append_in_loop`](#append_in_loop) · [`array_iteration`](#array_iteration) · [`enum_array_literal`](#enum_array_literal) · [`missing_nogc`](#missing_nogc) · [`non_final_class`](#non_final_class) · [`raw_loop`](#raw_loop)
 

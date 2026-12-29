@@ -16,8 +16,8 @@ case "$ARCH" in
     *) echo "Unknown ARCH: $ARCH"; exit 1
 esac
 
-archiveName="dscanner-$VERSION-$OS-$ARCH_SUFFIX.tar.gz"
+archiveName="dlint-$VERSION-$OS-$ARCH_SUFFIX.tar.gz"
 
 echo "Building $archiveName"
 ${MAKE:-make} ldcbuild LDC_FLAGS="${LDC_FLAGS[*]}"
-tar cvfz "bin/$archiveName" -C bin dscanner
+tar cvfz "bin/$archiveName" -C bin dlint

@@ -5,14 +5,14 @@ on:
 
   push:
     branches:
-      - master
+      - gis-main
 
 jobs:
   main:
     name: Run all tests
 
     # Only run for the main repository - not forks
-    if: ${{ github.repository == 'dlang-community/D-Scanner' }}
+    if: ${{ github.repository == 'gedaiu/dlint' }}
 
     # Run permutations of common os + host compilers
     strategy:
@@ -95,7 +95,7 @@ jobs:
           sudo apt-get install gdc-12 -y
           gdc-12 --version
 
-      # Compile D-Scanner and execute all tests without dub
+      # Compile dlint and execute all tests without dub
       - name: Build and test without dub
         if: ${{ matrix.build.type == 'make' }}
         env:
@@ -111,7 +111,7 @@ jobs:
             make "-j$((NUM_PROC / 2))" all test
           fi
 
-      # Compile D-Scanner and execute all tests using a specific dependency version
+      # Compile dlint and execute all tests using a specific dependency version
       # Currently skipped for GDC (dub installed from apt-get is broken)
       - name: Build and test with dub (min or max libdparse test)
         if: ${{ matrix.build.type == 'dub' && matrix.build.version != 'current' }}
@@ -150,7 +150,7 @@ jobs:
           else
             FORMAT=""
           fi
-          "./bin/dscanner$EXE" --styleCheck -f "$FORMAT" src
+          "./bin/dlint$EXE" --styleCheck -f "$FORMAT" src
 
       - name: Integration Tests
         run: |
@@ -174,7 +174,7 @@ jobs:
           repository: dlang/phobos
           path: phobos
 
-      - name: Apply D-Scanner to Phobos
+      - name: Apply dlint to Phobos
         if: ${{ matrix.build.version != 'min libdparse'}} # Older versions crash with "Invalid UTF..."
         working-directory: phobos
         shell: bash
@@ -185,10 +185,10 @@ jobs:
           do
             echo "$FILE"
             STATUS=0
-            ../bin/dscanner -S --config=.dscanner.ini "$FILE" 2> stderr.txt || STATUS=$?
+            ../bin/dlint -S --config=.dscanner.ini "$FILE" 2> stderr.txt || STATUS=$?
             cat stderr.txt >&2
             if [ "$STATUS" -gt 1 ] || grep -qE '^[A-Za-z0-9_.]+(Error|Exception)@' stderr.txt; then
-              echo "D-Scanner crashed on $FILE" >&2
+              echo "dlint crashed on $FILE" >&2
               exit 1
             fi
           done
