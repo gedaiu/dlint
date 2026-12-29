@@ -1,232 +1,78 @@
-# D-Scanner
+# dlint
 
-[![CI status](https://github.com/dlang-community/D-Scanner/actions/workflows/default.yml/badge.svg)](https://github.com/dlang-community/D-Scanner/actions?query=workflow%3A%22run+tests%22)
-[![Latest version](https://img.shields.io/dub/v/dscanner.svg)](http://code.dlang.org/packages/dscanner)
-[![License](https://img.shields.io/dub/l/dscanner.svg)](http://code.dlang.org/packages/dscanner)
+[![Tests](https://github.com/gedaiu/dlint/actions/workflows/default.yml/badge.svg)](https://github.com/gedaiu/dlint/actions/workflows/default.yml)
+[![Latest version](https://img.shields.io/dub/v/dlint.svg)](https://code.dlang.org/packages/dlint)
+[![License](https://img.shields.io/dub/l/dlint.svg)](LICENSE_1_0.txt)
 
-D-Scanner is a tool for analyzing D source code
-
-### Building and installing
-
-First, make sure that you have fetched the upstream: git@github.com:dlang-community/D-Scanner.git
+dlint is a linter for the [D programming language](https://dlang.org). It finds bugs, unused code, design
+problems and style issues, and it can fix some of them for you. It parses code with the frontend of the dmd
+compiler, so it understands the same syntax as dmd.
 
 ```
-git remote add upstream git@github.com:dlang-community/D-Scanner.git
-git fetch upstream
+$ dlint
+./source/app.d(9:6): Warning: Variable unused is never used. (unused_variable_check)
+ int unused;
+     ^^^^^^
+./source/app.d(10:2): Warning: 'Else' branch is identical to 'Then' branch. (if_else_same_check)
+ if (doubled > 10)
+  return doubled;
+ else
+  return doubled;
+ ^^^^^^^^^^^^^^^^
 ```
 
-Secondly, make sure that you have all the source code. Run ```git submodule update --init --recursive```
-after cloning the project.
+dlint is a fork of [D-Scanner](https://github.com/dlang-community/D-Scanner). It adds more checks, YAML
+configuration and an example for every check. Projects that use D-Scanner can switch without changing their
+configuration, see [Moving from D-Scanner](#moving-from-d-scanner).
 
-To build D-Scanner, run ```make``` (or the build.bat file on Windows).
-The build time can be rather long with the -inline flag on front-end versions
-older than 2.066, so you may wish to remove it from the build script. The
-makefile has "ldc" and "gdc" targets if you'd prefer to compile with one of these
-compilers instead of DMD. To install, simply place the generated binary (in the
-"bin" folder) somewhere on your $PATH.
+## Install
 
-### Testing
-Testing does not work with DUB.
-Under linux or OSX run the tests with `make test`.
-Under Windows run the tests with `build.bat test`.
-
-### Installing with DUB
+With [dub](https://dub.pm):
 
 ```sh
-> dub fetch dscanner && dub run dscanner
+dub fetch dlint
+dub run dlint -- --version
 ```
 
-## Installing with Docker
+Arguments for dlint go after the `--`.
 
-With Docker no installation is required:
+To build from source, use dub or make. Both write the program to `bin/dlint`:
 
 ```sh
-docker run --rm -v $(pwd):/src dlangcommunity/dscanner
+git clone --recursive https://github.com/gedaiu/dlint.git
+cd dlint
+dub build
 ```
 
-# Usage
-The following examples assume that we are analyzing a simple file called helloworld.d
+Put `bin/dlint` in a folder on your `PATH` to run it as `dlint`.
 
-```d
-import std.stdio;
-void main(string[] args)
-{
-	writeln("Hello World");
-}
+## Quick start
+
+Create a `dlint.yaml` in the root folder of your project:
+
+```yaml
+checks:
+  unused_variable:
+    enabled: true
+  nested_if:
+    enabled: true
 ```
 
-## Linting
-
-Run
+Then run dlint anywhere inside the project:
 
 ```sh
-dscanner
+dlint               # lint the current folder and its subfolders
+dlint lint source/  # lint some files or folders
+dlint fix source/   # choose fixes one by one
+dlint fix --applySingle source/  # apply every fix that has only one solution
 ```
 
-inside a project to view a human readable list of issues for every `.d` and
-`.di` file in the current folder and all of its subfolders. Hidden folders such
-as `.dub` and `.git` are skipped.
+dlint exits with status 1 when it finds a problem. It skips hidden folders such as `.dub` and `.git`.
 
-The checks come from the `dscanner.yaml` file in the current folder or the
-nearest parent folder that has one, so the command works from any subfolder of
-a project. If no `dscanner.yaml` is found, D-Scanner prints an error and exits
-with status 1.
+## Configuration
 
-To lint only some files or folders, pass them to the `lint` command:
-
-```sh
-dscanner lint source/
-```
-
-`dscanner lint` without paths behaves like `dscanner`. Use `--config` to point
-at a configuration file somewhere else.
-
-Diagnostic types can be enabled/disabled using a configuration file, check out
-the `--config` argument / `dscanner.yaml` file under
-[Configuration](#configuration) for more info.
-<!--
-IDE list for overview:
-code-d has an "insert default dscanner.ini content" command + proprietary
-	disabling per-line (we really need to bring that into standard D-Scanner)
--->
-
-## Auto-Fixing issues
-
-Use
-
-```sh
-dscanner fix source/
-```
-
-to interactively fix all fixable issues within the source directory. Call with
-`--applySingle` to automatically apply fixes that don't have multiple automatic
-solutions.
-
-## Tooling integration
-
-Many D editors already ship with D-Scanner.
-
-For a CLI / tool parsable output use either
-
-```sh
-dscanner -S source/
-# or
-dscanner --report source/
-```
-
-The `--report` switch includes all information, plus cheap to compute autofixes
-that are already resolved ahead of time, as well as the names for the autofixes
-that need to be resolved using the `--resolveMessage` switch like described
-below.
-
-You can also specify custom formats using `-f` / `--errorFormat`, where there
-are also built-in formats for GitHub Actions:
-
-```sh
-# for GitHub actions: (automatically adds annotations to files in PRs)
-dscanner -S -f github source/
-# custom format:
-dscanner -S -f '{filepath}({line}:{column})[{type}]: {message}' source/
-```
-
-To resolve automatic issue fixes for a given location use
-
-```sh
-# collecting automatic issue fixes
-# --resolveMessage <line>:<column> <filename>
-dscanner --resolveMessage 11:3 file.d
-# --resolveMessage b<byteIndex> <filename>
-dscanner --resolveMessage b512 file.d
-# <filename> may be omitted to read from stdin
-```
-
-outputs JSON:
-
-```json
-// list of available auto-fixes at the given location
-[
-	{
-		"name": "Make function const",
-		// byte range `[start, end)` what code to replace
-		// this is sorted by range[0]
-		"replacements": [
-			// replace: range[0] < range[1], newText != ""
-			{"range": [10, 14], "newText": "const "},
-			// insert: range[0] == range[1], newText != ""
-			{"range": [20, 20], "newText": "auto"},
-			// remove: range[0] < range[1], newText == ""
-			{"range": [30, 40], "newText": ""},
-		]
-	}
-]
-```
-
-Algorithm to apply replacements:
-```d
-foreach_reverse (r; replacements)
-	codeBytes = codeBytes[0 .. r.range[0]] ~ r.newText ~ codeBytes[r.range[1] .. $];
-```
-
-Replacements are non-overlapping, sorted by `range[0]` in ascending order. When
-combining multiple different replacements, you first need to sort them by
-`range[0]` to apply using the algorithm above.
-
-## Other features
-
-### Token Count
-The "--tokenCount" or "-t" option prints the number of tokens in the given file
-
-	$ dscanner --tokenCount helloworld.d
-	20
-
-### Import Listing
-The "--imports" or "-i" option prints a listing of modules imported by the given
-source file.
-
-	$ dscanner --imports helloworld.d
-	std.stdio
-
-Passing "-I" arguments (import locations) will cause D-Scanner to also attempt
-to resolve the locations of the imported modules.
-
-    $ dscanner --imports helloworld.d -I ~/.dvm/compilers/dmd-2.071.1-b2/src/phobos/ -I ~/.dvm/compilers/dmd-2.071.1-b2/src/druntime/src/
-	/home/brian/.dvm/compilers/dmd-2.071.1-b2/src/phobos/std/stdio.d
-
-Remember to pass map the import locations when you use Docker:
-
-	docker run --rm -v $(pwd):/src -v /usr/include/dlang/dmd:/d dlangcommunity/dscanner --imports helloworld.d -I/d
-	/d/std/stdio.d
-
-The "--recursiveImports" option is similar to "--imports", except that it lists
-imports of imports (and so on) recursively. The recursive import option requires
-import paths to be specified in order to work correctly.
-
-Limitations:
-* The import listing feature DOES NOT IGNORE imports that may be unused to to `version` or `static if`.
-* The import listing DOES NOT INCLUDE imports introduced by mixins.
-
-### Syntax Check
-The "--syntaxCheck" or "-s" option prints a listing of any errors or warnings found
-while lexing or parsing the given source file. It does not do any semantic
-analysis and it does not compile the code. The format of the errors or
-warnings can be configured with the "--errorFormat" or "-f" option.
-
-### Style Check
-The "--styleCheck" or "-S" option runs some basic static analysis checks against
-the given source files, the sources contained in the given folders, or the sources contained in the current working directory (when nothing is supplied).
-The format of the errors or warnings can be configured with the "--errorFormat" or "-f" option.
-
-#### Skip style checks in the tests
-Static checks in the unit tests can produce irrelevant warnings. For example,
-it's legit to declare a variable that's not used if the goal is to verify that
-a templatized function can be instantiated by inference of the type of this variable.
-To avoid these cases, it's possible to pass the "--skipTests" option.
-
-#### Configuration
-Checks are configured in a `dscanner.yaml` file, placed for example in the root
-directory of your project. D-Scanner uses the `dscanner.yaml` of the working
-directory or of its nearest parent. The `--config` option points at a file
-somewhere else.
+dlint uses the `dlint.yaml` of the current folder or of its nearest parent. Use `--config` to point at another
+file. `dlint` and `dlint lint` stop with an error when there is no configuration.
 
 ```yaml
 format:
@@ -249,35 +95,40 @@ checks:
     exclude: [geo.algo.clipper2.]
 ```
 
-Every check is a block with an `enabled` setting. `skip_tests: true` runs the
-check everywhere except in unittest code, which is useful because checks in unit
-tests can produce irrelevant warnings: it is legit, for example, to declare an
-unused variable to verify that a template can be instantiated. The "--skipTests"
-option does the same for every enabled check.
+Every check has these settings, and some have more:
 
-`include` and `exclude` select the modules a check runs in. Each item matches
-any module whose name contains it, so `std.` matches every module of `std` and
-`.bar` matches `foo.bar`. A check with an `include` list runs only in the
-matching modules, and `exclude` takes precedence over `include`.
+| Setting | Meaning |
+|---|---|
+| `enabled` | Turns the check on or off. |
+| `skip_tests` | Leaves out `unittest` blocks. The `--skipTests` option does this for every check. |
+| `include` | Runs the check only in modules whose name contains one of these texts. |
+| `exclude` | Leaves out modules whose name contains one of these texts. It wins over `include`. |
 
-A check that the file leaves out keeps its default, and so does every setting
-that a block leaves out. A setting or check that D-Scanner does not know is an
-error, reported with its line and column.
+A check that you leave out keeps its default, which can be on. To see every check with its default, run
+`dlint --defaultConfig`. It writes a complete `dlint.yaml` and prints where. In a project that already has a
+configuration, the new file goes next to it and **replaces an existing `dlint.yaml`**. Otherwise it goes to
+`~/.config/dlint`, and you can copy it into your project.
 
-Running `dscanner --defaultConfig` writes a `dscanner.yaml` with every check and
-setting at its default and prints the location of the file.
+An unknown check or setting is an error, reported with its line and column.
 
-##### Projects with a dscanner.ini
-A `dscanner.ini` still works: D-Scanner reads it when the folder has no
-`dscanner.yaml`. Running `dscanner --convertConfig` writes the `dscanner.yaml`
-that behaves like the `dscanner.ini` of the working directory or of its nearest
-parent, next to that file. A `dscanner.ini` keeps the formatting defaults it
-always had (tabs, width 4, `allman`), and the converted file states them.
+### Ignoring one declaration
 
-#### Configuration reference
-This reference and the files it links to are generated from the D-Scanner
-sources with `dscanner --configReference README.md`, and every example in those
-files is run by the unit tests.
+A few checks can be turned off for a single declaration with an attribute that names the key of the check:
+
+```d
+@("nolint(dscanner.suspicious.unmodified)")
+void example()
+{
+	int counter = 1;
+}
+```
+
+This works for `could_be_immutable`, `static_if_else`, `style`, `unused_variable` and `useless_initializer`. The
+`--report` option prints the keys.
+
+## Checks
+
+The files linked below describe every check, with code that it reports and code that it accepts.
 
 <!-- config-reference:start -->
 ### The `format` block
@@ -349,224 +200,138 @@ Hidden allocations and indirection in code that has to be fast.
 [`append_in_loop`](docs/checks/performance.md#append_in_loop) · [`array_iteration`](docs/checks/performance.md#array_iteration) · [`enum_array_literal`](docs/checks/performance.md#enum_array_literal) · [`missing_nogc`](docs/checks/performance.md#missing_nogc) · [`non_final_class`](docs/checks/performance.md#non_final_class) · [`raw_loop`](docs/checks/performance.md#raw_loop)
 <!-- config-reference:end -->
 
-#### Wishlist
+## Editors
 
-[See this list of open issues](https://github.com/Hackerpilot/Dscanner/issues?q=is%3Aopen+is%3Aissue+label%3Aenhancement) for the wishlist.
+### Visual Studio Code
 
-### Reports
-The "--report" option writes a JSON report on the static analysis checks
-document above to standard output. This file is usually used by the D plugin for
-SonarQube located [here](https://github.com/economicmodeling/sonar-d-plugin).
+The [code-d](https://marketplace.visualstudio.com/items?itemName=webfreak.code-d) extension shows lint results
+while you edit. Its language server, [serve-d](https://github.com/Pure-D/serve-d), has the linter built in, so
+installing the `dlint` program does not change what the editor shows. The released serve-d uses D-Scanner.
 
-Using option "--reportFormat sonarQubeGenericIssueData" a report in a sonar-scanner
-supported [Generic Issue Data format](https://docs.sonarqube.org/latest/analysis/generic-issue/) can be created.
+To see dlint results, you need a serve-d that is built with dlint. Point code-d at it in your settings:
 
-    $ dscanner --reportFormat sonarQubeGenericIssueData . > sonar-generic-issue-data.json
+```json
+{
+  "d.servedPath": "/path/to/serve-d",
+  "d.enableLinting": true,
+  "d.enableStaticLinting": true
+}
+```
 
-Reference the report filename in sonar-project.properties using key "sonar.externalIssuesReportPaths"
+That serve-d finds the same configuration file as the command line.
 
-    sonar.externalIssuesReportPaths=sonar-generic-issue-data.json
+### Other tools
 
-### Find Declaration
-Ack, grep, and The Silver Searcher are useful for finding usages of symbols, but
-their signal to noise ratio is not very good when searching for a symbol's
-declaration. The "--declaration" or "-d" options allow you to search for a
-symbols declaration. For example:
-
-	$ dscanner -d TokenStructure
-	./libdparse/src/std/lexer.d(248:8)
-
-### Line of Code Count
-The "--sloc" or "-l" option prints the number of lines of code in the file.
-Instead of simply printing the number of line breaks, this counts the number of
-semicolon, while, if, do, else, switch, for, foreach, foreach\_reverse, default,
-and case tokens in the file.
-
-	$ ./dscanner --sloc helloworld.d
-	2
-
-### Syntax Highlighting
-The "--highlight" option prints the given source file as syntax-highlighted HTML
-to the standard output. The CSS styling uses the [Solarized](http://ethanschoonover.com/solarized)
-color scheme by default, but can be customised using the "--theme" option.
-
-The following themes are available:
-
-- `solarized`
-- `solarized-dark`
-- `gruvbox`
-- `gruvbox-dark`
-
-	No example. It would take up too much space
-
-### CTAGS Output
-The "--ctags" or "-c" option generates CTAGS information and writes it to the
-standard output. Directory arguments are scanned recursively for `.d` and `.di`
-files.
-
-	$ dscanner --ctags helloworld.d
-	!_TAG_FILE_FORMAT	2
-	!_TAG_FILE_SORTED	1
-	!_TAG_FILE_AUTHOR	Brian Schott
-	!_TAG_PROGRAM_URL	https://github.com/Hackerpilot/Dscanner/
-	main	helloworld.d	3;"	f	arity:1
-
-CTAGS output uses the following tag kinds:
-
-* g -- enum declarataion
-* e -- enum member
-* v -- variable declaration
-* i -- interface declaration
-* c -- class declaration
-* s -- struct declaration
-* f -- function declaration
-* u -- union declaration
-* T -- template declaration
-* a -- alias declarataion
-
-More information on the CTAGS format can be found [here](http://ctags.sourceforge.net/FORMAT).
-
-### Etags Output
-The `--etags`, `-e`, and `--etagsAll` options are similar to `--ctags` except
-that an Emacs-compatible tags file is generated. The `--etagsAll` option
-generates tags for private and package declarations in addition to what
-`--etags` and `-e` generate.
-
-### Outline
-The "--outline" option parses the given D source file and writes an simple
-outline of the file's declarations to stdout.
-
-### Configuration
-
-If a `dscanner.yaml` file is located in the working directory or any of its
-parents, it overrides any other configuration files. A folder that has no
-`dscanner.yaml` may hold a `dscanner.ini`, which is used the same way.
-
-`dscanner` and `dscanner lint` require such a file, or the `--config` option,
-and fail when there is none.
-
-The other commands, such as `--styleCheck` and `--report`, fall back to the
-configuration file in `$HOME/.config/dscanner`. Run `--defaultConfig` to
-generate it.
-
-The `--config` option allows one to use a custom configuration file path. See
-[Configuration](#configuration) for the settings.
-
-### AST Dump
-The "--ast" or "--xml" options will dump the complete abstract syntax tree of
-the given source file to standard output in XML format.
+Editors and scripts can read the results as JSON. The report includes fixes that are cheap to compute:
 
 ```sh
-$ dscanner --ast helloworld.d
+dlint --report source/
 ```
 
-```xml
-<module>
-<declaration>
-<importDeclaration>
-<singleImport>
-<identifierChain>
-<identifier>std</identifier>
-<identifier>stdio</identifier>
-</identifierChain>
-</singleImport>
-</importDeclaration>
-</declaration>
-<declaration>
-<functionDeclaration line="3">
-<name>main</name>
-<type pretty="void">
-<type2>
-void
-</type2>
-</type>
-<parameters>
-<parameter>
-<name>args</name>
-<type pretty="string[]">
-<type2>
-<symbol>
-<identifierOrTemplateChain>
-<identifierOrTemplateInstance>
-<identifier>string</identifier>
-</identifierOrTemplateInstance>
-</identifierOrTemplateChain>
-</symbol>
-</type2>
-<typeSuffix type="[]"/>
-</type>
-<identifier>args</identifier>
-</parameter>
-</parameters>
-<functionBody>
-<blockStatement>
-<declarationsAndStatements>
-<declarationOrStatement>
-<statement>
-<statementNoCaseNoDefault>
-<expressionStatement>
-<expression>
-<assignExpression>
-<functionCallExpression>
-<unaryExpression>
-<primaryExpression>
-<identifierOrTemplateInstance>
-<identifier>writeln</identifier>
-</identifierOrTemplateInstance>
-</primaryExpression>
-</unaryExpression>
-<arguments>
-<argumentList>
-<assignExpression>
-<primaryExpression>
-<stringLiteral>Hello World</stringLiteral>
-</primaryExpression>
-</assignExpression>
-</argumentList>
-</arguments>
-</functionCallExpression>
-</assignExpression>
-</expression>
-</expressionStatement>
-</statementNoCaseNoDefault>
-</statement>
-</declarationOrStatement>
-</declarationsAndStatements>
-</blockStatement>
-</functionBody>
-</functionDeclaration>
-</declaration>
-</module>
+To get the fixes for one position, pass a line and column, or a byte offset:
+
+```sh
+dlint --resolveMessage 11:3 file.d
+dlint --resolveMessage b512 file.d
 ```
 
-For more readable output, pipe the command through [xmllint](http://xmlsoft.org/xmllint.html)
-using its formatting switch.
+The answer is a list of fixes. Each replacement has a byte range, where the end is not included, and the new text:
 
-	$ dscanner --ast helloworld.d | xmllint --format -
-
-Selecting modules for a specific check
---------------------------------------
-
-In a `dscanner.yaml`, the `include` and `exclude` settings of a check select its modules.
-In a `dscanner.ini`, it is possible to create a new section `analysis.config.ModuleFilters`.
-In this optional section a comma-separated list of inclusion and exclusion selectors can
-be specified for every check on which selective filtering should be applied.
-These given selectors match on the module name and partial matches (`std.` or `.foo.`) are possible.
-Moreover, every selectors must begin with either `+` (inclusion) or `-` (exclusion).
-Exclusion selectors take precedence over all inclusion operators.
-Of course, for every check a different selector set can given:
-
-```ini
-[analysis.config.ModuleFilters]
-final_attribute_check = "+std.foo,+std.bar"
-useless_initializer = "-std."
+```json
+[
+  {
+    "name": "Make function const",
+    "replacements": [
+      {"range": [10, 14], "newText": "const "}
+    ]
+  }
+]
 ```
 
-A few examples:
+Replacements are sorted and do not overlap. Apply them from last to first, so earlier offsets stay valid.
 
-- `+std.`: Includes all modules matching `std.`
-- `+std.bitmanip,+std.json`: Applies the check only for these two modules
-- `-std.bitmanip,-std.json`: Applies the check for all modules, but these two
-- `+.bar`: Includes all modules matching `.bar` (e.g. `foo.bar`, `a.b.c.barros`)
-- `-etc.`: Excludes all modules from `.etc`
-- `+std,-std.internal`: Includes entire `std`, except for the internal modules
+If you use dlint as a library, call `analyzeSource` from `dscanner.analysis.rundmd` to lint text that is not
+saved yet, and `findProjectConfig` and `readConfigFile` from `dscanner.config_files` to load the configuration.
+
+## Continuous integration
+
+The `github` format adds the results to pull requests as annotations:
+
+```yaml
+- uses: dlang-community/setup-dlang@v2
+- run: dub fetch dlint
+- run: dub run dlint -- lint -f github source/
+```
+
+You can also write your own format. Run `dlint --help` for all the placeholders:
+
+```sh
+dlint lint -f '{filepath}({line}:{column})[{type}]: {message}' source/
+```
+
+For SonarQube, write a report in its
+[generic issue format](https://docs.sonarsource.com/sonarqube-server/latest/analyzing-source-code/importing-external-issues/generic-issue-import-format/)
+and set `sonar.externalIssuesReportPaths` to that file:
+
+```sh
+dlint --reportFormat sonarQubeGenericIssueData . > sonar-issues.json
+```
+
+## Moving from D-Scanner
+
+Install dlint and run `dlint` instead of `dscanner`. Your configuration keeps working: dlint looks in each folder
+for `dlint.yaml`, `dlint.yml`, `dscanner.yaml`, `dscanner.yml` and `dscanner.ini`, and uses the first one it finds.
+
+To move from `dscanner.ini` to YAML, run `dlint --convertConfig`. It writes a `dlint.yaml` with the same behavior
+next to the old file, which you can then delete. It never overwrites an existing YAML configuration.
+
+Some names did not change, so existing code and tools keep working:
+
+| Name | Where it is used |
+|---|---|
+| `dscanner.style.long_line` and the other check keys | `nolint` attributes, reports and editor settings |
+| `--reportFormat dscanner` | The default JSON report |
+| `dscanner.*` D modules | Programs that use the linter as a library |
+
+A `dscanner.ini` also keeps the formatting defaults of D-Scanner: tabs, width 4 and `allman` braces. A YAML file
+starts from spaces, width 2 and `otbs`.
+
+## Other commands
+
+| Command | What it prints |
+|---|---|
+| `dlint --imports file.d` | The modules that a file imports. Add `-I` folders to print their paths |
+| `dlint --recursiveImports -I source file.d` | The same, including the imports of imports |
+| `dlint --declaration Name source/` | Where a symbol is declared |
+| `dlint --outline file.d` | The declarations in a file |
+| `dlint --sloc source/` | The number of logical lines of code |
+| `dlint --tokenCount source/` | The number of tokens |
+| `dlint --ctags source/` | Tags for Vim and other editors |
+| `dlint --etags source/` | Tags for Emacs. `--etagsAll` adds private and package declarations |
+| `dlint --highlight file.d` | The file as HTML with syntax highlighting. `--theme` picks the colors |
+| `dlint --ast file.d` | The syntax tree as XML |
+
+`dlint --help` lists every option.
+
+## Contributing
+
+Bug reports and pull requests are welcome in the [issue tracker](https://github.com/gedaiu/dlint/issues).
+
+Clone with `--recursive`, or run `git submodule update --init --recursive` afterwards. Then run the tests:
+
+```sh
+make test          # unit tests
+bash tests/it.sh   # tests of the command line
+make lint          # dlint checks its own code
+```
+
+On Windows, use `build.bat` and `build.bat test`.
+
+The check reference in this file and in `docs/checks` is generated. After changing a check, update it with
+`bin/dlint --configReference README.md`.
+
+## Credits and license
+
+dlint is based on D-Scanner, created by Brian Schott and maintained by the
+[dlang-community](https://github.com/dlang-community). It is available under the
+[Boost Software License 1.0](LICENSE_1_0.txt).
