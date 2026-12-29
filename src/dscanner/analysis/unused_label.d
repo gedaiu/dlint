@@ -140,7 +140,7 @@ extern (C++) final class UnusedLabelCheck(AST) : BaseAnalyzerDmd
 
 		for (label = as.tokens; label.next; label = label.next) {}
 
-		if (jmp && label.ident)
+		if (jmp && label.value == TOK.identifier)
 		{
 			labels.labelUsed(label.ident.toString());
 		}
@@ -308,4 +308,24 @@ unittest
 	}c, sac);
 
 	stderr.writeln("Unittest for UnusedLabelCheck passed.");
+}
+
+/// A jump to an address instead of a label uses no label
+unittest
+{
+	import dscanner.analysis.config : Check, disabledConfig, StaticAnalysisConfig;
+	import dscanner.analysis.helpers : assertAnalyzerWarningsDMD;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.unused_label_check = Check.enabled;
+
+	assertAnalyzerWarningsDMD(q{
+		void jumpAhead()
+		{
+			asm
+			{
+				jmp $ + 1;
+			}
+		}
+	}c, sac);
 }

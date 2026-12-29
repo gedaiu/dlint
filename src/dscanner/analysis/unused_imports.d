@@ -70,7 +70,13 @@ extern (C++) final class UnusedImportsCheck(AST) : BaseAnalyzerDmd
 			return;
 		}
 
-		const statement = ImportRemovals(this).statementContaining(moduleName);
+		ImportStatementSpan statement;
+
+		if (!ImportRemovals(this).findStatementContaining(moduleName, statement))
+		{
+			return;
+		}
+
 		const colon = ImportTokenScanner.tokenDistance(importTokens[moduleName .. statement.last], TOK.colon);
 		const firstBinding = moduleName + colon + 1;
 		const ownStart = imported.aliasId ? moduleName - 2 : moduleName;
@@ -166,17 +172,19 @@ extern (C++) final class UnusedImportsCheck(AST) : BaseAnalyzerDmd
 			return -1;
 		}
 
-		ImportStatementSpan statementContaining(size_t tokenIndex)
+		/// False for an import that never reaches its `;`, which only happens in code that does not parse
+		bool findStatementContaining(size_t tokenIndex, out ImportStatementSpan found)
 		{
 			foreach (statement; analyzer.importStatements)
 			{
 				if (statement.contains(tokenIndex))
 				{
-					return statement;
+					found = statement;
+					return true;
 				}
 			}
 
-			assert(0, "Import token has no enclosing statement");
+			return false;
 		}
 
 		/// One removal per run of adjacent unused names in each selective list, so no two fixes overlap.

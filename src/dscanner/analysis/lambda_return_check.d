@@ -44,11 +44,13 @@ extern (C++) final class LambdaReturnCheck(AST) : BaseAnalyzerDmd
 			return;
 		}
 
-		auto firstParam = (*(lambda.getParameterList().parameters))[0];
+		auto parameters = lambda.getParameterList().parameters;
+		auto firstParam = parameters is null || parameters.length == 0 ? null : (*parameters)[0];
 		auto removeArrow = AutoFix.replacement(start, start + 3, "", "Remove arrow (use function body)");
-		auto fix = hasParensOnParams(firstParam) ? removeArrow : AutoFix.insertionAt(firstParam.loc.fileOffset, "(")
-			.concat(AutoFix.insertionAt(start - 1, ")"))
-			.concat(removeArrow);
+		auto fix = firstParam is null || hasParensOnParams(firstParam) ? removeArrow
+			: AutoFix.insertionAt(firstParam.loc.fileOffset, "(")
+				.concat(AutoFix.insertionAt(start - 1, ")"))
+				.concat(removeArrow);
 
 		addErrorMessage(
 			[lambda.loc.fileOffset, findToken(source, start, TOK.leftCurly).end], KEY, MSG,
@@ -157,4 +159,26 @@ unittest
 	}c, sac);
 
 	stderr.writeln("Unittest for LambdaReturnCheck passed.");
+}
+
+/// A lambda without parameters already has its parentheses, the fix only removes the arrow
+unittest
+{
+	import dscanner.analysis.config : Check, disabledConfig, StaticAnalysisConfig;
+	import dscanner.analysis.helpers : assertAutoFix;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.lambda_return_check = Check.enabled;
+
+	assertAutoFix(q{
+		void main()
+		{
+			auto nested = () => { return 1; }; // fix:0
+		}
+	}c, q{
+		void main()
+		{
+			auto nested = () { return 1; }; // fix:0
+		}
+	}c, sac);
 }

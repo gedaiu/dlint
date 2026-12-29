@@ -128,10 +128,20 @@ Module parseDmdModule(string fileName, string sourceCode)
 	return dmdModule.module_;
 }
 
+/// True after a parse that failed: its errors are printed and the checks must not walk the incomplete tree
+bool hasParseErrors()
+{
+	import dmd.globals : global;
+
+	return global.errors > 0;
+}
+
 private struct DmdInitialization
 {
 	static void setupDmd()
 	{
+		import dmd.errors : fatalErrorHandler;
+		import std.functional : toDelegate;
 		import std.path : dirName;
 		import dmd.globals : global, ImportPathInfo;
 
@@ -142,8 +152,19 @@ private struct DmdInitialization
 		global.path.push(ImportPathInfo(dmdDirPath.ptr));
 		global.path.push(ImportPathInfo(druntimeDirPath.ptr));
 		global.errors = 0;
+		global.gag = 0;
 		initDMD();
+		fatalErrorHandler = toDelegate(&muteRestOfFile);
 		setupIdentifierTables();
+	}
+
+	/// dmd exits once a file reaches its error limit, the next files must still be linted
+	static bool muteRestOfFile() nothrow
+	{
+		import dmd.globals : global;
+
+		global.gag = 1;
+		return true;
 	}
 
 	/// Initialize the driver's identifier tables before re-lexing non-ASCII identifiers.

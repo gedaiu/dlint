@@ -153,4 +153,60 @@ if grep -F "??:?" "$PROJECT_DIR/error.txt"; then
 	echo "dscanner printed a stack trace for a foreign layers.json"
 	false
 fi
+# check that files that do not parse are reported and the run goes on to the next file
+section "Test files that do not parse are reported without a crash"
+mkdir "$PROJECT_DIR/broken"
+printf 'import std.\n' > "$PROJECT_DIR/broken/a_unfinished.d"
+printf 'void main()\n{\n}\n' > "$PROJECT_DIR/broken/b_fine.d"
+printf 'struct UDA{int a;} @UDA(' > "$PROJECT_DIR/broken/a_unfinished_attribute.d"
+printf 'void main()\n{\n\tif (!(a[0][0]). ){}\n}\n' > "$PROJECT_DIR/broken/a_unfinished_member.d"
+printf '\xc3\n' > "$PROJECT_DIR/broken/a_cut_utf8.d"
+printf 'checks:\n  unused_imports:\n    enabled: true\n  declaration_spacing:\n    enabled: true\n'\
+'  max_boolean_operators:\n    enabled: true\n' > "$PROJECT_DIR/broken/dscanner.yaml"
+status=0
+(cd "$PROJECT_DIR/broken" && "$DSCANNER" > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+if [ "$status" -gt 1 ]; then
+	echo "dscanner died with exit code $status on a file that does not parse"
+	false
+fi
+grep -F "./a_unfinished.d(2): Error: identifier expected following \`package\`" "$PROJECT_DIR/output.txt"
+grep -F "./a_unfinished_attribute.d(1): Error:" "$PROJECT_DIR/output.txt"
+grep -F "./a_unfinished_member.d(3): Error:" "$PROJECT_DIR/output.txt"
+
+# check that a file in an encoding D-Scanner can not read is reported and skipped
+section "Test a UTF-16 file is reported and the next files are linted"
+rm "$PROJECT_DIR/broken/"*.d
+printf '\xff\xfei\x00n\x00t\x00' > "$PROJECT_DIR/broken/a_utf16.d"
+printf 'int value;\n' > "$PROJECT_DIR/broken/c_undocumented.d"
+printf 'checks:\n  undocumented_declaration:\n    enabled: true\n' > "$PROJECT_DIR/broken/dscanner.yaml"
+status=0
+(cd "$PROJECT_DIR/broken" && "$DSCANNER" > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+if [ "$status" -gt 1 ]; then
+	echo "dscanner died with exit code $status on a UTF-16 file"
+	false
+fi
+grep -F "D-Scanner does not support utf16le-encoded files (./a_utf16.d)" "$PROJECT_DIR/output.txt"
+grep -F "./c_undocumented.d(1:5)" "$PROJECT_DIR/output.txt"
+if grep -F "EncodingException" "$PROJECT_DIR/output.txt"; then
+	echo "dscanner printed a stack trace for a UTF-16 file"
+	false
+fi
+
+# check that a file with more errors than dmd's error limit does not end the run
+section "Test a file past the error limit does not stop the next files"
+for line in $(seq 1 30); do echo 'int ;'; done > "$PROJECT_DIR/broken/a_many_errors.d"
+printf 'int value;\n' > "$PROJECT_DIR/broken/c_undocumented.d"
+printf 'checks:\n  undocumented_declaration:\n    enabled: true\n' > "$PROJECT_DIR/broken/dscanner.yaml"
+status=0
+(cd "$PROJECT_DIR/broken" && "$DSCANNER" > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+if [ "$status" -gt 1 ]; then
+	echo "dscanner died with exit code $status on a file past the error limit"
+	false
+fi
+grep -F "./c_undocumented.d(1:5)" "$PROJECT_DIR/output.txt"
+if [ "$(grep -c "a_many_errors.d" "$PROJECT_DIR/output.txt")" -gt 20 ]; then
+	echo "dscanner printed more than 20 errors for one file"
+	false
+fi
+
 rm -r "$PROJECT_DIR"

@@ -169,7 +169,8 @@ extern (C++) final class UnusedResultChecker(AST) : BaseAnalyzerDmd
 			import dscanner.analysis.source_range : extentOf;
 
 			auto exprStatement = statement is null ? null : statement.isExpStatement();
-			auto callExpr = exprStatement is null ? null : exprStatement.exp.isCallExp();
+			auto expression = exprStatement is null ? null : exprStatement.exp;
+			auto callExpr = expression is null ? null : expression.isCallExp();
 
 			if (callExpr is null)
 			{
@@ -397,4 +398,21 @@ unittest
         }
         int later() { return 1; }
     }c.format(MSG), sac);
+}
+
+/// An empty statement `;` has no expression and is not a discarded call
+unittest
+{
+	import dscanner.analysis.config : StaticAnalysisConfig, Check, disabledConfig;
+	import dscanner.analysis.helpers : assertAnalyzerWarningsDMD;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.unused_result = Check.enabled;
+
+	assertAnalyzerWarningsDMD(q{
+		void main()
+		{
+			;
+		}
+	}c, sac);
 }

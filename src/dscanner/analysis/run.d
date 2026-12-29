@@ -497,9 +497,10 @@ private struct AnalysisInput
 		return code;
 	}
 
-	/// Reads a file, reporting on stderr and returning an empty array when it cannot be read
+	/// Reads a file, reporting on stderr and returning an empty array when it cannot be read or decoded
 	static ubyte[] readFileOrSkip(string fileName)
 	{
+		import std.encoding : EncodingException;
 		import std.file : FileException;
 
 		try
@@ -507,6 +508,11 @@ private struct AnalysisInput
 			return readFile(fileName);
 		}
 		catch (FileException e)
+		{
+			stderr.writeln(e.msg);
+			return [];
+		}
+		catch (EncodingException e)
 		{
 			stderr.writeln(e.msg);
 			return [];
@@ -554,7 +560,8 @@ private struct AnalysisInput
 private MessageSet analyzeCollecting(string fileName, ASTCodegen.Module dmdModule, const StaticAnalysisConfig config,
 	CloneCollector cloneCollector)
 {
-	return analyzeDmd(fileName, dmdModule, getModuleName(dmdModule.md), config, cloneCollector);
+	return hasParseErrors ? new MessageSet
+		: analyzeDmd(fileName, dmdModule, getModuleName(dmdModule.md), config, cloneCollector);
 }
 
 /// Writes issues in SonarQube generic issue format.
@@ -721,12 +728,8 @@ bool autofix(AnalysisInputs inputs, string errorFormat, SingleFix singleFix)
 
 		hasErrors = hasErrors || global.errors > 0;
 
-		MessageSet results = analyzeDmd(fileName, dmdModule, getModuleName(dmdModule.md), inputs.config);
-
-		if (results is null)
-		{
-			continue;
-		}
+		MessageSet results = hasParseErrors ? new MessageSet
+			: analyzeDmd(fileName, dmdModule, getModuleName(dmdModule.md), inputs.config);
 
 		auto fixes = selectFixes(results, code);
 
