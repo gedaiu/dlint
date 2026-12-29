@@ -62,9 +62,31 @@ unittest
 	assert(acceptedEncodings() == [BOM.none, BOM.utf8]);
 }
 
+/// Makes `readFile` return the given text for one file on the current thread, until the overlay is cleared
+void overlaySource(string fileName, string code)
+{
+	overlaidFile = fileName;
+	overlaidCode = code;
+}
+
+/// Makes `readFile` read every file from disk again
+void clearSourceOverlay()
+{
+	overlaidFile = null;
+	overlaidCode = null;
+}
+
+private string overlaidFile;
+private string overlaidCode;
+
 /// Reads source bytes and handles a leading byte order mark.
 ubyte[] readFile(string fileName)
 {
+	if (overlaidFile !is null && fileName == overlaidFile)
+	{
+		return cast(ubyte[]) overlaidCode.dup;
+	}
+
 	if (fileName == "stdin")
 	{
 		return readStdin();

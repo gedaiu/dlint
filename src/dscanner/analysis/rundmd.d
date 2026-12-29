@@ -112,6 +112,72 @@ version (unittest)
 else
 	enum ut = false;
 
+/// Runs the checks on text that may differ from the file on disk, such as the unsaved buffer of an editor
+MessageSet analyzeSource(string fileName, string code, const StaticAnalysisConfig config)
+{
+	import dscanner.utils : clearSourceOverlay, getModuleName, overlaySource;
+
+	// the dmd frontend keeps global state
+	synchronized
+	{
+		overlaySource(fileName, code);
+		scope (exit)
+			clearSourceOverlay();
+
+		auto parsed = parseDmdModule(fileName, code);
+		return hasParseErrors() ? new MessageSet : analyzeDmd(fileName, parsed, getModuleName(parsed.md), config);
+	}
+}
+
+version (unittest)
+{
+	/// The lines that a check for undocumented declarations reports for unsaved text of a file on disk
+	private size_t[] undocumentedLines(string onDisk, string unsaved)
+	{
+		import dscanner.analysis.config : Check, disabledConfig;
+		import std.file : remove, tempDir, write;
+		import std.path : buildPath;
+		import std.string : replace;
+		import std.uuid : randomUUID;
+
+		auto config = disabledConfig();
+		config.undocumented_declaration_check = Check.enabled;
+
+		const fileName = buildPath(tempDir, "dlint_overlay_" ~ randomUUID().toString().replace("-", "_") ~ ".d");
+		write(fileName, onDisk);
+		scope (exit) remove(fileName);
+
+		auto messages = analyzeSource(fileName, unsaved, config);
+		size_t[] lines;
+		lines.reserve(messages.length);
+
+		foreach (message; messages[])
+		{
+			lines ~= message.startLine;
+		}
+
+		return lines;
+	}
+}
+
+/// Unsaved text that does not parse has no messages
+unittest
+{
+	assert(undocumentedLines("int value;\n", "int value;\nstruct A { @UDA(").length == 0);
+}
+
+/// Unsaved text that is longer than the file on disk has the lines of the text
+unittest
+{
+	assert(undocumentedLines("", "module a;\n\n\nint value;\n") == [4]);
+}
+
+/// Unsaved text is analyzed when the file on disk has other declarations
+unittest
+{
+	assert(undocumentedLines("int one;\nint two;\n", "\nint value;\n") == [2]);
+}
+
 /// Parses source into a DMD module for analysis.
 Module parseDmdModule(string fileName, string sourceCode)
 {
