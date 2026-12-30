@@ -84,13 +84,31 @@ rm "myargs.rst"
 
 # check that `dlint` and `dlint lint` need a configuration file in the current folder or a parent
 section "Test lint fails without a configuration file"
-PROJECT_DIR="$(mktemp -d)"
+PROJECT_DIR="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/dlint.XXXXXX")"
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd -P)"
+if [ "${RUNNER_OS:-}" == "Windows" ]; then
+	PROJECT_DIR="$(cygpath -m "$PROJECT_DIR")"
+fi
+
+# runs dlint with forward slashes and Unix line endings in its output, so that the checks below hold on Windows
+function dlint {
+	if [ "${RUNNER_OS:-}" != "Windows" ]; then
+		"$DLINT_DIR/bin/dlint" "$@"
+		return
+	fi
+
+	local status=0
+	"$DLINT_DIR/bin/dlint" "$@" > "$PROJECT_DIR/stdout.raw" 2> "$PROJECT_DIR/stderr.raw" || status=$?
+	tr '\\' '/' < "$PROJECT_DIR/stdout.raw" | tr -d '\r'
+	tr '\\' '/' < "$PROJECT_DIR/stderr.raw" | tr -d '\r' >&2
+	return "$status"
+}
+
 mkdir -p "$PROJECT_DIR/project/source/nested" "$PROJECT_DIR/project/.hidden"
 cp it/singleissue.d "$PROJECT_DIR/project/source/nested/singleissue.d"
 cp it/singleissue.d "$PROJECT_DIR/project/.hidden/singleissue.d"
-DLINT="$DLINT_DIR/bin/dlint"
 for COMMAND in "" "lint"; do
-	if (cd "$PROJECT_DIR/project/source" && "$DLINT" $COMMAND 2> "$PROJECT_DIR/error.txt"); then
+	if (cd "$PROJECT_DIR/project/source" && dlint $COMMAND 2> "$PROJECT_DIR/error.txt"); then
 		echo "dlint $COMMAND succeeded without a configuration file"
 		false
 	fi
@@ -101,19 +119,19 @@ done
 section "Test bare dlint lints the current folder"
 cp dscanner.ini "$PROJECT_DIR/project/dscanner.ini"
 EXPECTED="::warning file=./nested/singleissue.d,line=1,endLine=1,col=5,endColumn=20,title=Warning (style_check)::Variable name 'NonMatchingName' does not match style guidelines."
-diff <(echo "$EXPECTED") <(cd "$PROJECT_DIR/project/source" && "$DLINT" -f github)
-grep -F "nested/singleissue.d(1:5)" <(cd "$PROJECT_DIR/project/source" && "$DLINT")
+diff <(echo "$EXPECTED") <(cd "$PROJECT_DIR/project/source" && dlint -f github)
+grep -F "nested/singleissue.d(1:5)" <(cd "$PROJECT_DIR/project/source" && dlint)
 
 # check that `dlint --convertConfig` needs a dscanner.ini and never overwrites a dlint.yaml
 section "Test convertConfig refuses a missing dscanner.ini and an existing dlint.yaml"
 mkdir "$PROJECT_DIR/empty"
-if (cd "$PROJECT_DIR/empty" && "$DLINT" --convertConfig 2> "$PROJECT_DIR/error.txt"); then
+if (cd "$PROJECT_DIR/empty" && dlint --convertConfig 2> "$PROJECT_DIR/error.txt"); then
 	echo "dlint --convertConfig succeeded without a dscanner.ini"
 	false
 fi
 grep -F "No dscanner.ini found in $PROJECT_DIR/empty or any of its parent folders." "$PROJECT_DIR/error.txt"
-(cd "$PROJECT_DIR/project/source" && "$DLINT" --convertConfig) | grep -F "Wrote $PROJECT_DIR/project/dlint.yaml."
-if (cd "$PROJECT_DIR/project/source" && "$DLINT" --convertConfig 2> "$PROJECT_DIR/error.txt"); then
+(cd "$PROJECT_DIR/project/source" && dlint --convertConfig) | grep -F "Wrote $PROJECT_DIR/project/dlint.yaml."
+if (cd "$PROJECT_DIR/project/source" && dlint --convertConfig 2> "$PROJECT_DIR/error.txt"); then
 	echo "dlint --convertConfig overwrote a dlint.yaml"
 	false
 fi
@@ -122,18 +140,18 @@ grep -F "$PROJECT_DIR/project/dlint.yaml already exists." "$PROJECT_DIR/error.tx
 # check that the converted dlint.yaml reports what the dscanner.ini reported
 section "Test the converted dlint.yaml lints like the dscanner.ini"
 rm "$PROJECT_DIR/project/dscanner.ini"
-diff <(echo "$EXPECTED") <(cd "$PROJECT_DIR/project/source" && "$DLINT" -f github)
+diff <(echo "$EXPECTED") <(cd "$PROJECT_DIR/project/source" && dlint -f github)
 
 # check that a dlint.yaml wins over a dscanner.ini and that its mistakes are reported with a position
 section "Test dlint.yaml wins over dscanner.ini and reports unknown checks"
 cp dscanner.ini "$PROJECT_DIR/project/dscanner.ini"
 printf 'checks:\n  style:\n    enabled: false\n' > "$PROJECT_DIR/project/dlint.yaml"
-if grep -F "style_check" <(cd "$PROJECT_DIR/project/source" && "$DLINT" -f github); then
+if grep -F "style_check" <(cd "$PROJECT_DIR/project/source" && dlint -f github); then
 	echo "dscanner.ini was used although a dlint.yaml disables style"
 	false
 fi
 printf 'checks:\n  stile:\n    enabled: false\n' > "$PROJECT_DIR/project/dlint.yaml"
-if (cd "$PROJECT_DIR/project/source" && "$DLINT" 2> "$PROJECT_DIR/error.txt"); then
+if (cd "$PROJECT_DIR/project/source" && dlint 2> "$PROJECT_DIR/error.txt"); then
 	echo "dlint accepted the unknown check stile"
 	false
 fi
@@ -146,7 +164,7 @@ cp it/singleissue.d "$PROJECT_DIR/legacy/singleissue.d"
 cp dscanner.ini "$PROJECT_DIR/legacy/dscanner.ini"
 LEGACY_EXPECTED="${EXPECTED/nested\/}"
 printf 'checks:\n  style:\n    enabled: true\n' > "$PROJECT_DIR/legacy/dscanner.yaml"
-if (cd "$PROJECT_DIR/legacy" && "$DLINT" --convertConfig 2> "$PROJECT_DIR/error.txt"); then
+if (cd "$PROJECT_DIR/legacy" && dlint --convertConfig 2> "$PROJECT_DIR/error.txt"); then
 	echo "dlint --convertConfig ignored a dscanner.yaml"
 	false
 fi
@@ -154,9 +172,9 @@ grep -F "$PROJECT_DIR/legacy/dscanner.yaml already exists." "$PROJECT_DIR/error.
 
 section "Test a dscanner.yaml is used until there is a dlint.yaml"
 rm "$PROJECT_DIR/legacy/dscanner.ini"
-diff <(echo "$LEGACY_EXPECTED") <(cd "$PROJECT_DIR/legacy" && "$DLINT" -f github | grep -F "style_check")
+diff <(echo "$LEGACY_EXPECTED") <(cd "$PROJECT_DIR/legacy" && dlint -f github | grep -F "style_check")
 printf 'checks:\n  style:\n    enabled: false\n' > "$PROJECT_DIR/legacy/dlint.yaml"
-if grep -F "style_check" <(cd "$PROJECT_DIR/legacy" && "$DLINT" -f github); then
+if grep -F "style_check" <(cd "$PROJECT_DIR/legacy" && dlint -f github); then
 	echo "dscanner.yaml was used although a dlint.yaml disables style"
 	false
 fi
@@ -165,7 +183,7 @@ fi
 section "Test a foreign layers.json is reported without a stack trace"
 printf 'checks:\n  cross_layer_import:\n    enabled: true\n' > "$PROJECT_DIR/project/dlint.yaml"
 echo '{"layers": {"building": {"fields": {"render_height": "height"}}}}' > "$PROJECT_DIR/project/layers.json"
-if (cd "$PROJECT_DIR/project/source" && "$DLINT" > /dev/null 2> "$PROJECT_DIR/error.txt"); then
+if (cd "$PROJECT_DIR/project/source" && dlint > /dev/null 2> "$PROJECT_DIR/error.txt"); then
 	echo "dlint accepted a layers.json that is no layer configuration"
 	false
 fi
@@ -186,7 +204,7 @@ printf '\xc3\n' > "$PROJECT_DIR/broken/a_cut_utf8.d"
 printf 'checks:\n  unused_imports:\n    enabled: true\n  declaration_spacing:\n    enabled: true\n'\
 '  max_boolean_operators:\n    enabled: true\n' > "$PROJECT_DIR/broken/dlint.yaml"
 status=0
-(cd "$PROJECT_DIR/broken" && "$DLINT" > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+(cd "$PROJECT_DIR/broken" && dlint > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
 if [ "$status" -gt 1 ]; then
 	echo "dlint died with exit code $status on a file that does not parse"
 	false
@@ -202,7 +220,7 @@ printf '\xff\xfei\x00n\x00t\x00' > "$PROJECT_DIR/broken/a_utf16.d"
 printf 'int value;\n' > "$PROJECT_DIR/broken/c_undocumented.d"
 printf 'checks:\n  undocumented_declaration:\n    enabled: true\n' > "$PROJECT_DIR/broken/dlint.yaml"
 status=0
-(cd "$PROJECT_DIR/broken" && "$DLINT" > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+(cd "$PROJECT_DIR/broken" && dlint > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
 if [ "$status" -gt 1 ]; then
 	echo "dlint died with exit code $status on a UTF-16 file"
 	false
@@ -220,7 +238,7 @@ for line in $(seq 1 30); do echo 'int ;'; done > "$PROJECT_DIR/broken/a_many_err
 printf 'int value;\n' > "$PROJECT_DIR/broken/c_undocumented.d"
 printf 'checks:\n  undocumented_declaration:\n    enabled: true\n' > "$PROJECT_DIR/broken/dlint.yaml"
 status=0
-(cd "$PROJECT_DIR/broken" && "$DLINT" > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+(cd "$PROJECT_DIR/broken" && dlint > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
 if [ "$status" -gt 1 ]; then
 	echo "dlint died with exit code $status on a file past the error limit"
 	false
