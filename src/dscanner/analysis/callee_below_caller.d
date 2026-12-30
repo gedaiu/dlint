@@ -158,6 +158,8 @@ bool isMutuallyRecursive(const ModuleFunction[] functions, string calleeName, st
 /// Replacements that move the callee's lines to right after its caller, or null when the move is not safe
 AutoFix[] moveBelowCaller(const(char)[] source, size_t[2] calleeName, size_t[2] callerName)
 {
+	import dscanner.analysis.source_range : lineEndingOf;
+
 	const callee = functionLines(source, calleeName[0]);
 	const callerEnd = functionEnd(source, callerName[0]);
 	const isSafe = callerEnd != size_t.max && callee[1] != size_t.max
@@ -173,7 +175,7 @@ AutoFix[] moveBelowCaller(const(char)[] source, size_t[2] calleeName, size_t[2] 
 		? DeclarationLines.lineEndAfter(source, callee[1]) : callee[1];
 	const insertion = DeclarationLines.lineEndAfter(source, callerEnd);
 	return [AutoFix.replacement([callee[0], removalEnd], "", "Move below its first caller")
-		.concat(AutoFix.insertionAt(insertion, "\n" ~ source[callee[0] .. callee[1]].idup))];
+		.concat(AutoFix.insertionAt(insertion, lineEndingOf(source) ~ source[callee[0] .. callee[1]].idup))];
 }
 
 /// Whether the declaration at `offset` sits directly in the module, outside any `{ }` block
@@ -314,6 +316,21 @@ unittest
 	enum commented = before ~ "// Adds\r\n// one\r\nint ";
 	enum source = commented ~ "one() { return 1; }\r\n";
 	assert(functionLines(source, commented.length) == [before.length, source.length]);
+}
+
+/// Moving a function in a file with Windows line endings adds no Unix ones
+unittest
+{
+	import dscanner.analysis.config : Check, disabledConfig;
+	import dscanner.analysis.helpers : assertAutoFix;
+	import std.string : replace;
+
+	auto config = disabledConfig();
+	config.callee_below_caller_check = Check.enabled;
+
+	enum before = "int one() { return 1; } // fix\n\nint two() { return one() + 1; }\n";
+	enum after = "int two() { return one() + 1; }\n\nint one() { return 1; } // fix\n";
+	assertAutoFix(before.replace("\n", "\r\n"), after.replace("\n", "\r\n"), config);
 }
 
 private struct DeclarationLines
