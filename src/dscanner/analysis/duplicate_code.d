@@ -1002,11 +1002,20 @@ extern (C++) final class DuplicateCodeCheck(AST) : BaseAnalyzerDmd
 			analyzer.builder.name(parameter.ident.toString().idup);
 		}
 
+		/// Every digit of a floating point literal; `format` does not support the number type of ldc on Windows
+		static string hexadecimalText(AST.RealExp literal)
+		{
+			import dmd.root.ctfloat : CTFloat;
+
+			char[64] buffer;
+			const length = CTFloat.sprint(buffer.ptr, buffer.length, 'a', literal.value);
+			return buffer[0 .. length].idup;
+		}
+
 		void describe(Node)(Node node, FingerprintBuilder.Role role =
 			is(Node == AST.CompoundStatement) ? FingerprintBuilder.Role.statementList :
 			is(Node : AST.Statement) ? FingerprintBuilder.Role.statement : FingerprintBuilder.Role.expression)
 		{
-			import std.format : format;
 			import std.meta : staticIndexOf;
 
 			size_t offset = size_t.max;
@@ -1035,7 +1044,7 @@ extern (C++) final class DuplicateCodeCheck(AST) : BaseAnalyzerDmd
 				node.dim.accept(analyzer);
 
 			static if (is(Node == AST.RealExp))
-				analyzer.builder.literal(format!"%a"(node.value));
+				analyzer.builder.literal(hexadecimalText(node));
 			else static if (is(Node == AST.IntegerExp) || is(Node == AST.StringExp))
 				analyzer.builder.literal(node.toString().idup);
 

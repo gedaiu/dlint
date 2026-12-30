@@ -255,13 +255,13 @@ version (unittest)
 /// Converting next to a dlint.yaml fails
 unittest
 {
-	assert(conversionErrorNextTo("dlint.yaml") == "./dlint.yaml already exists.");
+	assert(conversionErrorNextTo("dlint.yaml") == buildPath(".", "dlint.yaml") ~ " already exists.");
 }
 
 /// Converting next to a dscanner.yaml, which the new file would override, fails
 unittest
 {
-	assert(conversionErrorNextTo("dscanner.yaml") == "./dscanner.yaml already exists.");
+	assert(conversionErrorNextTo("dscanner.yaml") == buildPath(".", "dscanner.yaml") ~ " already exists.");
 }
 
 /// Converting a dscanner.ini of a parent folder writes the dlint.yaml next to it

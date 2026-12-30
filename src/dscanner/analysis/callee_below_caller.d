@@ -285,14 +285,14 @@ size_t functionEnd(const(char)[] source, size_t nameOffset)
 /// `[start, end)` of whole lines holding the function named at `nameOffset`, with the comments right above it
 size_t[2] functionLines(const(char)[] source, size_t nameOffset)
 {
-	import dscanner.analysis.source_range : lineStartOf;
+	import dscanner.analysis.source_range : lineAbove, lineBreakBefore, lineStartOf;
 	import std.string : strip;
 
 	auto start = lineStartOf(source, DeclarationLines.declarationStartOutsideComments(source, nameOffset));
 
-	while (start > 0 && DeclarationLines.isCommentLine(DeclarationLines.lineBefore(source, start)))
+	while (start > 0 && DeclarationLines.isCommentLine(lineAbove(source, start)))
 	{
-		const opening = DeclarationLines.commentStart(source, start - 1);
+		const opening = DeclarationLines.commentStart(source, lineBreakBefore(source, start));
 		const openingLine = lineStartOf(source, opening);
 		const isOwnLine = source[openingLine .. opening].strip.length == 0;
 
@@ -305,6 +305,15 @@ size_t[2] functionLines(const(char)[] source, size_t nameOffset)
 	}
 
 	return [start, DeclarationLines.lineEndAfter(source, functionEnd(source, nameOffset))];
+}
+
+/// The comment above a function belongs to it with Windows line endings too
+unittest
+{
+	enum before = "int zero;\r\n";
+	enum commented = before ~ "// Adds\r\n// one\r\nint ";
+	enum source = commented ~ "one() { return 1; }\r\n";
+	assert(functionLines(source, commented.length) == [before.length, source.length]);
 }
 
 private struct DeclarationLines
@@ -362,13 +371,6 @@ private struct DeclarationLines
 
 		const end = source[start .. $].indexOf('\n');
 		return end < 0 ? source[start .. $] : source[start .. start + end];
-	}
-
-	static const(char)[] lineBefore(const(char)[] source, size_t lineStart)
-	{
-		import dscanner.analysis.source_range : lineStartOf;
-
-		return source[lineStartOf(source, lineStart - 1) .. lineStart - 1];
 	}
 
 	static size_t lineEndAfter(const(char)[] source, size_t offset)

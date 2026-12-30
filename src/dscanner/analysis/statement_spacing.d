@@ -53,15 +53,6 @@ extern (C++) final class StatementSpacingCheck(AST) : BaseAnalyzerDmd
 			return true;
 		}
 
-		/// The text of the line before the one starting at `lineStart`
-		const(char)[] lineAbove(size_t lineStart)
-		{
-			import dscanner.analysis.source_range : lineStartOf;
-
-			const end = lineStart - 1;
-			return source[lineStartOf(source, end) .. end];
-		}
-
 		static bool isCommentLine(const(char)[] line)
 		{
 			import std.algorithm.searching : endsWith, startsWith;
@@ -114,7 +105,7 @@ extern (C++) final class StatementSpacingCheck(AST) : BaseAnalyzerDmd
 
 		void checkGap(AST.Statement statement)
 		{
-			import dscanner.analysis.source_range : lineEndingOf, lineStartOf, tokenAt;
+			import dscanner.analysis.source_range : lineAbove, lineBreakBefore, lineEndingOf, lineStartOf, tokenAt;
 			import std.string : strip;
 
 			const start = statement.loc.fileOffset;
@@ -128,14 +119,12 @@ extern (C++) final class StatementSpacingCheck(AST) : BaseAnalyzerDmd
 
 			size_t topLine = lineStart;
 
-			while (topLine > 0
-				&& StatementLines(analyzer.source).isCommentLine(
-				StatementLines(analyzer.source).lineAbove(topLine)))
+			while (topLine > 0 && StatementLines.isCommentLine(lineAbove(analyzer.source, topLine)))
 			{
-				topLine = lineStartOf(analyzer.source, topLine - 1);
+				topLine = lineStartOf(analyzer.source, lineBreakBefore(analyzer.source, topLine));
 			}
 
-			if (topLine == 0 || StatementLines(analyzer.source).lineAbove(topLine).strip.length == 0)
+			if (topLine == 0 || lineAbove(analyzer.source, topLine).strip.length == 0)
 			{
 				return;
 			}
@@ -259,4 +248,20 @@ unittest
 			if (value) { return; } // fix
 		}
 	}c, sac);
+}
+
+/// Files with Windows line endings get the same warnings as files with Unix ones
+unittest
+{
+	import dscanner.analysis.config : Check, disabledConfig;
+	import dscanner.analysis.rundmd : analyzeSource;
+	import std.string : replace;
+
+	auto config = disabledConfig();
+	config.statement_spacing_check = Check.enabled;
+
+	enum unspaced = "module app;\nvoid run()\n{\n\tint a;\n\t// why\n\tif (a) { return; }\n}\n";
+	assert(analyzeSource("app.d", unspaced, config).length == 1);
+	assert(analyzeSource("app.d", unspaced.replace("\n", "\r\n"), config).length == 1);
+	assert(analyzeSource("app.d", unspaced.replace("int a;", "int a;\n").replace("\n", "\r\n"), config).length == 0);
 }

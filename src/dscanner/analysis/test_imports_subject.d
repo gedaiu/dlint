@@ -92,9 +92,10 @@ private struct TestModulePath
 	{
 		import std.algorithm.searching : canFind;
 		import std.file : exists, getcwd;
-		import std.path : absolutePath, buildPath, dirName;
+		import std.path : absolutePath, buildNormalizedPath, buildPath, dirName;
 
-		auto testDirectory = fileName.absolutePath.dirName;
+		const testFile = fileName.absolutePath.buildNormalizedPath;
+		auto testDirectory = testFile.dirName;
 		auto roots = [testDirectory, getcwd()];
 		const packagePath = buildPath(moduleName[0 .. $ - 1]);
 
@@ -104,7 +105,6 @@ private struct TestModulePath
 		}
 
 		const subjectPath = buildPath(subject);
-		const testFile = fileName.absolutePath;
 		// a top level `tests/auth.d` names `auth`, which resolves back to the test file itself
 		const isSubjectFile = (string path) => path != testFile && path.exists;
 		bool containsSubject(string root)
