@@ -1,1 +1,3 @@
 tests/it/autofix_ide/source_autofix.d  text eol=lf
+# generated text that a unit test compares
+*.md text eol=lf

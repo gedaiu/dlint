@@ -108,7 +108,7 @@ if "%1" == "test" goto test_cmd
 	-Ilibddoc\common\source^
 	-Idmd\compiler\src^
 	-ofbin\dlint.exe
-goto eof
+exit /b %errorlevel%
 
 :test_cmd
 @echo on
@@ -149,10 +149,10 @@ if exist %TESTNAME%.lib %DC% %MFLAGS%^
 	-unittest^
 	%TESTFLAGS%^
 	-of%TESTNAME%.exe
-if exist %TESTNAME%.exe %TESTNAME%.exe
+%TESTNAME%.exe
+set TESTRESULT=%errorlevel%
 
 if exist %TESTNAME%.obj del %TESTNAME%.obj
 if exist %TESTNAME%.lib del %TESTNAME%.lib
 if exist %TESTNAME%.exe del %TESTNAME%.exe
-
-:eof
+exit /b %TESTRESULT%
