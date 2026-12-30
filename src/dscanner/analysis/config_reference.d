@@ -100,7 +100,7 @@ struct CheckExample
 	/// The dlint.yaml the example needs, or null when enabling the check is enough
 	string yaml;
 
-	/// Renders the settings and source examples for a single check.
+	/// Renders the settings and source examples for a single check, with Unix line endings.
 	string section(const CheckInfo check)
 	{
 		string[] parts = ["## `%s`".format(check.name), CheckReference.sentence(check.description),
@@ -136,7 +136,7 @@ struct CheckExample
 			parts ~= "Accepted:\n\n```d\n%s\n```".format(fixed.strip);
 		}
 
-		return parts.join("\n\n");
+		return parts.join("\n\n").replace("\r\n", "\n");
 	}
 }
 
@@ -438,6 +438,16 @@ unittest
 {
 	assert(readableExample("void run()\n{\n\tif ((ready)) // [warn]: Redundant parenthesis.\n\t\tstart();\n}\n")
 		== "void run()\n{\n\tif ((ready))\n\t// warning: Redundant parenthesis.\n\t\tstart();\n}");
+}
+
+/// An example with Windows line endings is documented with Unix ones
+unittest
+{
+	auto example = CheckExample(null, "int x;\r\nint y;\r\n", "int first;\r\nint second;\r\n", "a: 1\r\nb: 2\r\n");
+	const section = example.section(CheckReference.checkNamed("vague_names"));
+
+	assert(!section.canFind('\r'));
+	assert(section.canFind("int first;\nint second;"));
 }
 
 /// A description with one companion gives the analysed path and the contents of the companion
