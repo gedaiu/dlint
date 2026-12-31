@@ -578,7 +578,7 @@ struct StaticAnalysisConfig
 	string test_imports_subject_check = Check.disabled;
 
 	/// Detects classes that only delegate to one member.
-	@INI("Check for classes that only forward every call to a single field")
+	@INI("Check for final classes that only forward every call to a single field")
 	string forwarding_class_check = Check.disabled;
 
 	/// Requires timeouts on supported HTTP client calls.

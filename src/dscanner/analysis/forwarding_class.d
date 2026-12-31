@@ -5,7 +5,7 @@ import dmd.astenums : STC;
 import dmd.visitor : SemanticTimeTransitiveVisitor;
 import std.algorithm.searching : canFind;
 
-/// Checks for classes whose methods all forward to a single field
+/// Checks for final classes whose methods all forward to a single field
 extern (C++) final class ForwardingClassCheck(AST) : BaseAnalyzerDmd
 {
 	alias visit = BaseAnalyzerDmd.visit;
@@ -26,7 +26,8 @@ extern (C++) final class ForwardingClassCheck(AST) : BaseAnalyzerDmd
 
 		const collected = visitMembers(classDeclaration);
 
-		const isCandidate = !classDeclaration.isAnonymous() && collected.methodCount >= 2;
+		const isFinal = (members.storageClass & STC.final_) != 0;
+		const isCandidate = isFinal && !classDeclaration.isAnonymous() && collected.methodCount >= 2;
 
 		if (isCandidate && collected.allForward && collected.fieldNames.canFind(collected.target))
 		{
@@ -236,17 +237,97 @@ unittest
 	sac.forwarding_class_check = Check.enabled;
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		class QueueView
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 		}
+		class Generic(T)
+		{
+			Inner inner;
+			int first() { return inner.x(); }
+			int second() { return inner.y(); }
+		}
+		final class Outer
+		{
+			class Inside
+			{
+				Inner inner;
+				int first() { return inner.x(); }
+				int second() { return inner.y(); }
+			}
+		}
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper
+		private final class Hidden /+
+		                    ^^^^^^ [warn]: %s +/
+		{
+			Inner inner;
+			int first() { return inner.x(); }
+			int second() { return inner.y(); }
+		}
+		final
+		{
+			class Grouped /+
+			      ^^^^^^^ [warn]: %s +/
+			{
+				Inner inner;
+				int first() { return inner.x(); }
+				int second() { return inner.y(); }
+			}
+		}
+		class Open
+		{
+			final class Nested /+
+			            ^^^^^^ [warn]: %s +/
+			{
+				Inner inner;
+				int first() { return inner.x(); }
+				int second() { return inner.y(); }
+			}
+		}
+		final:
+		class Labelled /+
+		      ^^^^^^^^ [warn]: %s +/
+		{
+			Inner inner;
+			int first() { return inner.x(); }
+			int second() { return inner.y(); }
+		}
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Hidden", "inner"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Grouped", "inner"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Nested", "inner"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Labelled", "inner"),
+	), sac);
+}
+
+unittest
+{
+	import dscanner.analysis.config : StaticAnalysisConfig, Check, disabledConfig;
+	import dscanner.analysis.helpers : assertAnalyzerWarnings = assertAnalyzerWarningsDMD;
+	import std.format : format;
+	import dmd.astcodegen : ASTCodegen;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.forwarding_class_check = Check.enabled;
+
+	assertAnalyzerWarnings(q{
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
+		{
+			Inner inner;
+			int first() { return inner.x(); }
+			int second() { return inner.y(); }
+		}
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
+
+	assertAnalyzerWarnings(q{
+		final class Wrapper
 		{
 			Inner inner;
 			int first() { return inner.x(); }
@@ -254,38 +335,44 @@ unittest
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class Notifier /+
-		      ^^^^^^^^ [warn]: Class `Notifier` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Notifier /+
+		            ^^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			void first(int a) { inner.x(a); }
 			void second() { inner.y(); }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Notifier", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			int first() { return this.inner.x(); }
 			int second() { return inner.y(); }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			@property size_t length() { return inner.length; }
 			@property size_t capacity() { return inner.capacity; }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			this(Inner inner) { this.inner = inner; }
@@ -295,11 +382,13 @@ unittest
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			static Wrapper make() { return new Wrapper; }
@@ -308,19 +397,21 @@ unittest
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 			static { void build() {} }
 		}
-		class Labelled /+
-		      ^^^^^^^^ [warn]: Class `Labelled` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Labelled /+
+		            ^^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			int first() { return inner.x(); }
@@ -328,16 +419,19 @@ unittest
 		static:
 			void build() {}
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Labelled", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Relay
+		final class Relay
 		{
 			int first(Inner other) { return other.x(); }
 			int second(Inner other) { return other.y(); }
 		}
 		Inner global;
-		class Global
+		final class Global
 		{
 			int first() { return global.x(); }
 			int second() { return global.y(); }
@@ -345,8 +439,8 @@ unittest
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			struct Point { int x; int norm() { return x * x; } }
@@ -355,15 +449,17 @@ unittest
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
 		class Host
 		{
 			void run()
 			{
-				class Local /+
-				      ^^^^^ [warn]: %s +/
+				final class Local /+
+				            ^^^^^ [warn]: %s +/
 				{
 					Inner inner;
 					int first() { return inner.x(); }
@@ -376,24 +472,26 @@ unittest
 	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper(T) /+
-		      ^^^^^^^ [warn]: Class `Wrapper` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Wrapper(T) /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			T inner;
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 		}
-	}c, sac);
+	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Wrapper", "inner"),
+	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Wrapper
+		final class Wrapper
 		{
 			Inner inner;
 			Other other;
 			int first() { return inner.x(); }
 			int second() { return other.y(); }
 		}
-		class Doubled
+		final class Doubled
 		{
 			Inner inner;
 			Other other;
@@ -401,49 +499,49 @@ unittest
 			int second() { return other.y(); }
 			int third() { return inner.z(); }
 		}
-		class Adder
+		final class Adder
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 			int second() { return inner.y() + 1; }
 		}
-		class Doer
+		final class Doer
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 			int second() { prepare(); return inner.y(); }
 		}
-		class Caller
+		final class Caller
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 			int second() { return compute(inner); }
 		}
-		class Invoker
+		final class Invoker
 		{
 			Inner inner;
 			int first() { return inner(1); }
 			int second() { return inner(2); }
 		}
-		class Chained
+		final class Chained
 		{
 			Inner inner;
 			int first() { return inner.x().y(); }
 			int second() { return inner.x().z(); }
 		}
-		class Assigner
+		final class Assigner
 		{
 			Inner inner;
 			void first() { inner.x = 1; }
 			void second() { inner.y = 2; }
 		}
-		class Silent
+		final class Silent
 		{
 			Inner inner;
 			void first() {}
 			void second() {}
 		}
-		class Logger
+		final class Logger
 		{
 			Inner inner;
 			int first() { return inner.x(); }
@@ -463,7 +561,7 @@ unittest
 			void draw();
 			void erase();
 		}
-		class Half
+		final class Half
 		{
 			Inner inner;
 			abstract void draw();
@@ -475,23 +573,23 @@ unittest
 			int first() { return inner.x(); }
 			int second() { return inner.y(); }
 		}
-		class Aliased
+		final class Aliased
 		{
 			Inner inner;
 			alias inner this;
 		}
-		class Single
+		final class Single
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 		}
-		class StaticOnly
+		final class StaticOnly
 		{
 			Inner inner;
 			static int first() { return inner.x(); }
 			static int second() { return inner.y(); }
 		}
-		class Constructed
+		final class Constructed
 		{
 			Inner inner;
 			this(Inner inner) { this.inner = inner; }
@@ -500,29 +598,29 @@ unittest
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class Mixed /+
-		      ^^^^^ [warn]: Class `Mixed` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Mixed /+
+		            ^^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			int first() { return inner.x(); }
 			void second(int a) { inner.y(a); }
 		}
-		class Deep /+
-		      ^^^^ [warn]: Class `Deep` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Deep /+
+		            ^^^^ [warn]: %s +/
 		{
 			Inner inner;
 			int first() { return inner.a.x(); }
 			int second() { return this.inner.b.c.y(); }
 		}
-		class Renamer /+
-		      ^^^^^^^ [warn]: Class `Renamer` only forwards calls to `engine`; use the field directly or alias this. +/
+		final class Renamer /+
+		            ^^^^^^^ [warn]: %s +/
 		{
 			Engine engine;
 			void start() { engine.run(); }
 			void stop() { engine.halt(); }
 		}
-		class Hidden /+
-		      ^^^^^^ [warn]: Class `Hidden` only forwards calls to `inner`; use the field directly or alias this. +/
+		final class Hidden /+
+		            ^^^^^^ [warn]: %s +/
 		{
 		private:
 			Inner inner;
@@ -530,23 +628,23 @@ unittest
 		package int second() { return inner.y(); }
 		private int third() { return inner.z(); }
 		}
-		class Outer
+		final class Outer
 		{
 			Inner inner;
 			int first() { return inner.x() + 1; }
-			class Nested /+
-			      ^^^^^^ [warn]: %s +/
+			final class Nested /+
+			            ^^^^^^ [warn]: %s +/
 			{
 				Inner shared_;
 				int first() { return shared_.x(); }
 				int second() { return shared_.y(); }
 			}
 		}
-		class Forwarder /+
-		      ^^^^^^^^^ [warn]: %s +/
+		final class Forwarder /+
+		            ^^^^^^^^^ [warn]: %s +/
 		{
 			Inner inner;
-			class Busy
+			final class Busy
 			{
 				Inner other;
 				int first() { return other.x() + 1; }
@@ -556,12 +654,16 @@ unittest
 			int second() { return inner.y(); }
 		}
 	}c.format(
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Mixed", "inner"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Deep", "inner"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Renamer", "engine"),
+		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Hidden", "inner"),
 		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Nested", "shared_"),
 		ForwardingClassCheck!ASTCodegen.MESSAGE.format("Forwarder", "inner"),
 	), sac);
 
 	assertAnalyzerWarnings(q{
-		class Tripled
+		final class Tripled
 		{
 			Inner inner;
 			int first() { return inner.x(); }
@@ -580,7 +682,7 @@ unittest
 	sac.forwarding_class_check = Check.enabled;
 
 	assertAnalyzerWarnings(q{
-		class C
+		final class C
 		{
 			int[] items;
 			size_t a(int[] items) { return items.length; }
@@ -590,14 +692,14 @@ unittest
 
 	assertAnalyzerWarnings(q{
 		struct Sink { void send(int n) {} }
-		class C
+		final class C
 		{
 			Sink s;
 			int seq;
 			void next() { s.send(++seq); }
 			void reset() { s.send(seq = 0); }
 		}
-		class Counting
+		final class Counting
 		{
 			Sink s;
 			int seq;
@@ -607,8 +709,8 @@ unittest
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class C /+
-		      ^ [warn]: Class `C` only forwards calls to `x`; use the field directly or alias this. +/
+		final class C /+
+		            ^ [warn]: Class `C` only forwards calls to `x`; use the field directly or alias this. +/
 		{
 			int[] x;
 			size_t a() => x.length;
@@ -617,8 +719,8 @@ unittest
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class C /+
-		      ^ [warn]: Class `C` only forwards calls to `s`; use the field directly or alias this. +/
+		final class C /+
+		            ^ [warn]: Class `C` only forwards calls to `s`; use the field directly or alias this. +/
 		{
 			S s;
 			void a() { s.run!int(); }
@@ -627,8 +729,8 @@ unittest
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
-		class C /+
-		      ^ [warn]: Class `C` only forwards calls to `x`; use the field directly or alias this. +/
+		final class C /+
+		            ^ [warn]: Class `C` only forwards calls to `x`; use the field directly or alias this. +/
 		{
 			int[] x;
 			size_t a(int x) { return this.x.length; }
@@ -638,7 +740,7 @@ unittest
 
 	assertAnalyzerWarnings(q{
 		int[] items;
-		class C
+		final class C
 		{
 			this() { int[] items; }
 			size_t a() => items.length;
@@ -650,7 +752,7 @@ unittest
 		int seq;
 		int next() { return ++seq; }
 		struct Sink { void send(int n) {} }
-		class C { Sink s; void a() { s.send(next()); } void b() { s.send(next()); } }
+		final class C { Sink s; void a() { s.send(next()); } void b() { s.send(next()); } }
 	}c, sac);
 
 	assertAnalyzerWarnings(q{
@@ -673,7 +775,8 @@ unittest
 	alias warningCount = analyzerWarningCount!ForwardingClassCheck;
 	enum fileName = "forwarding_class_skip_tests.d";
 
-	enum code = "unittest { class C { int[] x; size_t a() { return x.length; } size_t b() { return x.length; } } }";
+	enum code = "unittest { final class C { int[] x; "
+		~ "size_t a() { return x.length; } size_t b() { return x.length; } } }";
 	assert(warningCount(fileName, code, TestCode.skip) == 0);
 	assert(warningCount(fileName, code, TestCode.analyse) == 1);
 }

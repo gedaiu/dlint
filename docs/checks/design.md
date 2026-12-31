@@ -250,7 +250,7 @@ void report(int total) { infof("Total: %s", total); }
 
 ## `forwarding_class`
 
-Check for classes that only forward every call to a single field.
+Check for final classes that only forward every call to a single field.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
@@ -264,7 +264,7 @@ Reported:
 ```d
 class Queue { int first(); int last(); }
 
-class QueueView
+final class QueueView
 // warning: Class `QueueView` only forwards calls to `queue`; use the field directly or alias this.
 {
 	Queue queue;
@@ -279,7 +279,7 @@ Accepted:
 ```d
 class Queue { int first(); int last(); }
 
-class QueueView
+final class QueueView
 {
 	Queue queue;
 

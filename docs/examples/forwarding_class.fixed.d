@@ -1,6 +1,6 @@
 class Queue { int first(); int last(); }
 
-class QueueView
+final class QueueView
 {
 	Queue queue;
 

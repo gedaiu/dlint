@@ -231,7 +231,7 @@ checks:
   test_imports_subject:
     enabled: true
 
-  # Check for classes that only forward every call to a single field
+  # Check for final classes that only forward every call to a single field
   forwarding_class:
     enabled: true
 
