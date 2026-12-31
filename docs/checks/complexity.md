@@ -2,20 +2,27 @@
 
 Functions that branch, nest or chain more than a reader can follow.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`cyclomatic_complexity`](#cyclomatic_complexity) · [`early_return`](#early_return) · [`else_if_chain`](#else_if_chain) · [`enforce`](#enforce) · [`max_boolean_operators`](#max_boolean_operators) · [`member_chain`](#member_chain) · [`nested_if`](#nested_if) · [`nested_loop`](#nested_loop) · [`param_mutation`](#param_mutation) · [`polymorphism`](#polymorphism)
+| Check | Looks for | Default |
+|---|---|---|
+| [`cyclomatic_complexity`](#cyclomatic_complexity) | Functions with a high cyclomatic complexity | off |
+| [`early_return`](#early_return) | Functions whose whole body is a single if statement | off |
+| [`else_if_chain`](#else_if_chain) | If/else if chains whose every branch assigns the same target or returns | off |
+| [`enforce`](#enforce) | If statements that only throw, which could use enforce | off |
+| [`max_boolean_operators`](#max_boolean_operators) | Conditions with too many && and \|\| operators | off |
+| [`member_chain`](#member_chain) | Long member access chains (Law of Demeter) | off |
+| [`nested_if`](#nested_if) | If statements nested inside other if statements | off |
+| [`nested_loop`](#nested_loop) | Loops nested inside other loops | off |
+| [`param_mutation`](#param_mutation) | Assignments to function parameters | off |
+| [`polymorphism`](#polymorphism) | Switch statements and if chains that dispatch on a tag field such as kind | off |
 
 ## `cyclomatic_complexity`
 
-Enable cyclomatic complexity check.
+Check for functions with a high cyclomatic complexity. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `max` | int | `50` | Maximum cyclomatic complexity after which to issue warnings. |
 
 The example uses this configuration:
@@ -49,14 +56,7 @@ bool isOutside(int value)
 
 ## `early_return`
 
-Check for functions whose whole body is a single if statement.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for functions whose whole body is a single if statement. Off by default.
 
 Reported:
 
@@ -84,14 +84,10 @@ void countReady(bool ready, ref int count)
 
 ## `else_if_chain`
 
-Check for if/else if chains whose every branch assigns the same target or returns.
+Check for if/else if chains whose every branch assigns the same target or returns. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `max` | int | `1` | Maximum number of else if branches in a chain that only picks a value. |
 
 Reported:
@@ -123,14 +119,7 @@ int fee(int weight)
 
 ## `enforce`
 
-Check for if statements that only throw, which could use enforce.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for if statements that only throw, which could use enforce. Off by default.
 
 Reported:
 
@@ -155,14 +144,10 @@ void validate(int count)
 
 ## `max_boolean_operators`
 
-Check for conditions with too many && and || operators.
+Check for conditions with too many && and || operators. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `max` | int | `2` | Maximum number of && and \|\| operators in a condition. |
 
 Reported:
@@ -188,14 +173,10 @@ bool canShip(bool paid, bool packed, bool open, bool staffed)
 
 ## `member_chain`
 
-Check for long member access chains (Law of Demeter)
+Check for long member access chains (Law of Demeter) Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `max` | int | `2` | Maximum number of dots in a member access chain. |
 | `value_steps` | list | `[]` | Member names that act on the value, such as exec, array or front, and are not counted as links. |
 
@@ -229,14 +210,7 @@ string region(Order order)
 
 ## `nested_if`
 
-Check for if statements nested inside other if statements.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for if statements nested inside other if statements. Off by default.
 
 Reported:
 
@@ -262,14 +236,7 @@ void countActive(bool ready, bool active, ref int count)
 
 ## `nested_loop`
 
-Check for loops nested inside other loops.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for loops nested inside other loops. Off by default.
 
 Reported:
 
@@ -301,14 +268,7 @@ int total(int[][] batches)
 
 ## `param_mutation`
 
-Check for assignments to function parameters.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for assignments to function parameters. Off by default.
 
 Reported:
 
@@ -333,14 +293,10 @@ int nextEven(int value)
 
 ## `polymorphism`
 
-Check for switch statements and if chains that dispatch on a tag field such as kind.
+Check for switch statements and if chains that dispatch on a tag field such as kind. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `min_branches` | int | `3` | Minimum number of branches on a tag field before polymorphism warns. |
 | `ignored_enums` | list | `[]` | Enums whose dispatch polymorphism ignores, such as library tags like Json.Type. |
 

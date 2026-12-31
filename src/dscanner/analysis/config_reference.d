@@ -103,8 +103,13 @@ struct CheckExample
 	/// Renders the settings and source examples for a single check, with Unix line endings.
 	string section(const CheckInfo check)
 	{
-		string[] parts = ["## `%s`".format(check.name), CheckReference.sentence(check.description),
-			CheckReference.settingsTable(check)];
+		string[] parts = ["## `%s`".format(check.name), CheckReference.sentence(check.description)
+			~ (CheckReference.isOnByDefault(check) ? " On by default." : " Off by default.")];
+
+		if (check.options.length)
+		{
+			parts ~= CheckReference.settingsTable(check);
+		}
 
 		if (yaml.length)
 		{
@@ -193,24 +198,34 @@ string categoryPage(const CheckCategory category)
 		"# " ~ category.title,
 		category.description,
 		"This file is generated with `dlint --configReference README.md`. Every example in it is run by "
-			~ "the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).",
-		CheckReference.checkLinks(category, ""),
+			~ "the unit tests. [All checks](../../README.md#checks) · "
+			~ "[Settings that every check has](../../README.md#configuration)",
+		CheckReference.checkIndex(category, ""),
 		sections.join("\n\n"),
 	].join("\n\n") ~ "\n";
 }
 
 private struct CheckReference
 {
-	static string checkLinks(const CheckCategory category, string document)
+	/// A table with a row for every check of the group, linked to its section in the given document
+	static string checkIndex(const CheckCategory category, string document)
 	{
-		auto links = new string[category.checks.length];
+		auto rows = new string[category.checks.length];
 
 		foreach (index, name; category.checks)
 		{
-			links[index] = "[`%s`](%s#%s)".format(name, document, name);
+			const check = checkNamed(name);
+			rows[index] = "| [`%s`](%s#%s) | %s | %s |".format(name, document, name,
+				tableCell(summary(check.description)), isOnByDefault(check) ? "on" : "off");
 		}
 
-		return links.join(" · ");
+		return "| Check | Looks for | Default |\n|---|---|---|\n" ~ rows.join("\n");
+	}
+
+	static bool isOnByDefault(const CheckInfo check)
+	{
+		const defaults = yamlDefaultConfig();
+		return getField(defaults, check.field) != Check.disabled;
 	}
 
 	static immutable(CheckInfo) checkNamed(string name)
@@ -226,20 +241,11 @@ private struct CheckReference
 		assert(false, name);
 	}
 
+	/// The settings that only this check has
 	static string settingsTable(const CheckInfo check)
 	{
 		const defaults = yamlDefaultConfig();
-		const level = getField(defaults, check.field);
-
-		string[] rows = [
-			"| Setting | Type | Default | Description |",
-			"|---|---|---|---|",
-			"| `enabled` | bool | `%s` | Runs the check |".format(level != Check.disabled),
-			"| `skip_tests` | bool | `%s` | Leaves unittest code out of the check |".format(level == Check.skipTests),
-			"| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |",
-			"| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |",
-		];
-
+		string[] rows = ["| Setting | Type | Default | Description |", "|---|---|---|---|"];
 		rows.reserve(rows.length + check.options.length);
 
 		foreach (option; check.options)
@@ -265,6 +271,17 @@ private struct CheckReference
 
 		const text = description.replaceAll(ctRegex!`\b(\w+)_check\b`, "$1").strip;
 		return [".", "!", "?", ")"].canFind(text[$ - 1 .. $]) ? text : text ~ ".";
+	}
+
+	/// A description without its leading `Check for` and its full stop, for the index
+	static string summary(string description)
+	{
+		import std.regex : ctRegex, replaceFirst;
+		import std.string : chomp;
+		import std.uni : toUpper;
+
+		const text = sentence(description).replaceFirst(ctRegex!`^Checks? for `, "").chomp(".");
+		return text[0 .. 1].toUpper ~ text[1 .. $];
 	}
 
 	static string tableCell(string text)
@@ -400,16 +417,14 @@ string configReference()
 	foreach (category; CATEGORIES)
 	{
 		groups ~= "#### [%s](%s/%s.md)\n\n%s\n\n%s".format(category.title, CHECKS_FOLDER, category.file,
-			category.description, CheckReference.checkLinks(category, CHECKS_FOLDER ~ "/" ~ category.file ~ ".md"));
+			category.description, CheckReference.checkIndex(category, CHECKS_FOLDER ~ "/" ~ category.file ~ ".md"));
 	}
 
 	return [
 		"### The `format` block",
 		formatRows.join("\n"),
 		"### The `checks` block",
-		"Every check is a block with an `enabled` setting. A check that the file leaves out keeps its default. "
-			~ "The checks are grouped below, and each group has a file that lists the settings of its checks, "
-			~ "with an example of the code each check reports and of the code it accepts.",
+		"Follow the link of a check to see its settings, code that it reports and code that it accepts.",
 		groups.join("\n\n"),
 	].join("\n\n");
 }
@@ -423,6 +438,58 @@ unittest
 	auto grouped = groupedCheckNames();
 	auto known = settingNames(CHECKS);
 	assert(grouped.sort.equal(known.sort), "CATEGORIES must list every check exactly once");
+}
+
+/// The settings that every check has are explained once in README.md and not under each check
+unittest
+{
+	const section = CheckExample().section(CheckReference.checkNamed("max_asserts"));
+
+	assert(!section.canFind("`skip_tests`"), section);
+	assert(section.canFind("| `max` | int |"), section);
+}
+
+/// A check without settings of its own has no settings table
+unittest
+{
+	const section = CheckExample().section(CheckReference.checkNamed("forwarding_class"));
+
+	assert(!section.canFind("| Setting |"), section);
+}
+
+/// README.md lists forwarding_class with a short description and a link to its details
+unittest
+{
+	const row = "| [`forwarding_class`](docs/checks/design.md#forwarding_class) "
+		~ "| Final classes that only forward every call to a single field |";
+
+	assert(configReference().canFind(row), configReference());
+}
+
+/// Every description names a problem as `Check for ...`, so that it reads well under `Looks for` in the index
+unittest
+{
+	import std.algorithm : filter, map;
+	import std.array : array;
+
+	const misworded = CHECKS[].filter!(check => !check.description.startsWith("Check for ", "Checks for "))
+		.map!(check => check.name)
+		.array;
+
+	assert(!misworded.length, misworded.join(", "));
+}
+
+/// The design page starts with an index that links to the sections of the same page
+unittest
+{
+	import std.algorithm : find;
+
+	const row = "| [`forwarding_class`](#forwarding_class) "
+		~ "| Final classes that only forward every call to a single field |";
+
+	const design = CATEGORIES.find!(category => category.file == "design")[0];
+
+	assert(categoryPage(design).canFind(row));
 }
 
 /// A marker under `int x;` becomes a warning comment with the indentation of the code

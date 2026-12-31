@@ -2,20 +2,29 @@
 
 Where braces, blank lines, attributes and declarations go.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`alias_syntax`](#alias_syntax) · [`allman_braces`](#allman_braces) · [`always_curly`](#always_curly) · [`attribute_line`](#attribute_line) · [`call_wrap`](#call_wrap) · [`callee_below_caller`](#callee_below_caller) · [`declaration_spacing`](#declaration_spacing) · [`declare_near_use`](#declare_near_use) · [`function_attribute`](#function_attribute) · [`if_constraints_indent`](#if_constraints_indent) · [`imports_sortedness`](#imports_sortedness) · [`local_import`](#local_import) · [`long_line`](#long_line) · [`number_style`](#number_style) · [`statement_spacing`](#statement_spacing)
+| Check | Looks for | Default |
+|---|---|---|
+| [`alias_syntax`](#alias_syntax) | Uses of the old-style alias syntax | on |
+| [`allman_braces`](#allman_braces) | Braces that are not on their own line | off |
+| [`always_curly`](#always_curly) | Control statements whose body has no braces | off |
+| [`attribute_line`](#attribute_line) | Function attributes on their own line after the parameter list | off |
+| [`call_wrap`](#call_wrap) | Calls wrapped inside their arguments instead of before their member chain | off |
+| [`callee_below_caller`](#callee_below_caller) | Module-level functions declared above the function that first calls them | off |
+| [`declaration_spacing`](#declaration_spacing) | Missing or extra blank lines around declarations with a body, and repeated ones elsewhere | off |
+| [`declare_near_use`](#declare_near_use) | Local variables declared far from their first use | off |
+| [`function_attribute`](#function_attribute) | Poor placement of function attributes | on |
+| [`if_constraints_indent`](#if_constraints_indent) | Template constraints that are not indented like their function | off |
+| [`imports_sortedness`](#imports_sortedness) | Imports that are not sorted | off |
+| [`local_import`](#local_import) | Local imports that are too broad. Only accurate when checking code used with D versions older than 2.071.0 | off |
+| [`long_line`](#long_line) | Lines longer than `max_line_length` characters | on |
+| [`number_style`](#number_style) | Long number literals without underscores | on |
+| [`statement_spacing`](#statement_spacing) | Control statements without a blank line before or after them | off |
 
 ## `alias_syntax`
 
-Check for uses of the old-style alias syntax.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for uses of the old-style alias syntax. On by default.
 
 Reported:
 
@@ -32,14 +41,7 @@ alias TicketId = ulong;
 
 ## `allman_braces`
 
-Check allman brace style.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for braces that are not on their own line. Off by default.
 
 Reported:
 
@@ -61,14 +63,7 @@ void clear(ref int count)
 
 ## `always_curly`
 
-Check that if|else|for|foreach|while|do|try|catch are always followed by a BlockStatement { }.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for control statements whose body has no braces. Off by default.
 
 Reported:
 
@@ -94,14 +89,7 @@ void addBonus(ref int score)
 
 ## `attribute_line`
 
-Check for function attributes on their own line after the parameter list.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for function attributes on their own line after the parameter list. Off by default.
 
 Reported:
 
@@ -125,14 +113,7 @@ int twice(int value) pure @safe
 
 ## `call_wrap`
 
-Check for calls wrapped inside their arguments instead of before their member chain.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for calls wrapped inside their arguments instead of before their member chain. Off by default.
 
 Reported:
 
@@ -160,14 +141,7 @@ void update(ref int score)
 
 ## `callee_below_caller`
 
-Check for module-level functions declared above the function that first calls them.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for module-level functions declared above the function that first calls them. Off by default.
 
 Reported:
 
@@ -188,14 +162,7 @@ int twice(int count) { return count * 2; }
 
 ## `declaration_spacing`
 
-Check for exactly one blank line around declarations with a body, and at most one elsewhere.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for missing or extra blank lines around declarations with a body, and repeated ones elsewhere. Off by default.
 
 Reported:
 
@@ -215,14 +182,10 @@ void stopTimer() {}
 
 ## `declare_near_use`
 
-Check for local variables declared far from their first use.
+Check for local variables declared far from their first use. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `max_distance` | int | `5` | Maximum number of lines between a local variable declaration and its first use. |
 
 Reported:
@@ -261,14 +224,7 @@ size_t countWords(string first, string second)
 
 ## `function_attribute`
 
-Checks for poor placement of function attributes.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for poor placement of function attributes. On by default.
 
 Reported:
 
@@ -295,14 +251,7 @@ struct Counter
 
 ## `if_constraints_indent`
 
-Check indent of if constraints.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for template constraints that are not indented like their function. Off by default.
 
 Reported:
 
@@ -327,14 +276,7 @@ if (is(T == int))
 
 ## `imports_sortedness`
 
-Check for sortedness of imports.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for imports that are not sorted. Off by default.
 
 Reported:
 
@@ -353,14 +295,7 @@ import std.stdio;
 
 ## `local_import`
 
-Checks for local imports that are too broad. Only accurate when checking code used with D versions older than 2.071.0.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for local imports that are too broad. Only accurate when checking code used with D versions older than 2.071.0. Off by default.
 
 Reported:
 
@@ -385,14 +320,7 @@ void report(int count)
 
 ## `long_line`
 
-Checks for lines longer than `max_line_length` characters.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for lines longer than `max_line_length` characters. On by default.
 
 Reported:
 
@@ -410,14 +338,7 @@ enum string exportTimeoutMessage = "The quarterly report could not be generated 
 
 ## `number_style`
 
-Check number literals for readability.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for long number literals without underscores. On by default.
 
 Reported:
 
@@ -434,14 +355,7 @@ enum maxRequests = 10_000;
 
 ## `statement_spacing`
 
-Check that control statements are separated from the surrounding statements by a blank line.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for control statements without a blank line before or after them. Off by default.
 
 Reported:
 

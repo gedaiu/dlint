@@ -2,20 +2,24 @@
 
 Code that can be removed without changing what the program does.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`could_be_immutable`](#could_be_immutable) · [`final_attribute`](#final_attribute) · [`redundant_attributes`](#redundant_attributes) · [`redundant_parens`](#redundant_parens) · [`redundant_storage_classes`](#redundant_storage_classes) · [`unused_imports`](#unused_imports) · [`unused_label`](#unused_label) · [`unused_parameter`](#unused_parameter) · [`unused_variable`](#unused_variable) · [`useless_initializer`](#useless_initializer)
+| Check | Looks for | Default |
+|---|---|---|
+| [`could_be_immutable`](#could_be_immutable) | Variables that could be declared immutable | on |
+| [`final_attribute`](#final_attribute) | Useless usage of the final attribute | on |
+| [`redundant_attributes`](#redundant_attributes) | Redundant attributes | on |
+| [`redundant_parens`](#redundant_parens) | Redundant parenthesis | on |
+| [`redundant_storage_classes`](#redundant_storage_classes) | Redundant storage classes on variable declarations | on |
+| [`unused_imports`](#unused_imports) | Selective or renamed imports whose names are never used | off |
+| [`unused_label`](#unused_label) | Unused labels | on |
+| [`unused_parameter`](#unused_parameter) | Unused function parameters | on |
+| [`unused_variable`](#unused_variable) | Unused variables | on |
+| [`useless_initializer`](#useless_initializer) | Useless user defined initializers | off |
 
 ## `could_be_immutable`
 
-Checks for variables that could be declared immutable.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for variables that could be declared immutable. On by default.
 
 Reported:
 
@@ -40,14 +44,7 @@ int nextBatch(int count)
 
 ## `final_attribute`
 
-Check for useless usage of the final attribute.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for useless usage of the final attribute. On by default.
 
 Reported:
 
@@ -64,14 +61,7 @@ int capacity() { return 64; }
 
 ## `redundant_attributes`
 
-Check for redundant attributes.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for redundant attributes. On by default.
 
 Reported:
 
@@ -96,14 +86,7 @@ private:
 
 ## `redundant_parens`
 
-Checks for redundant parenthesis.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for redundant parenthesis. On by default.
 
 Reported:
 
@@ -130,14 +113,7 @@ void start(bool isReady)
 
 ## `redundant_storage_classes`
 
-Check for redundant storage classes on variable declarations.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for redundant storage classes on variable declarations. On by default.
 
 Reported:
 
@@ -154,14 +130,7 @@ immutable int requestLimit = 10;
 
 ## `unused_imports`
 
-Check for selective or renamed imports whose names are never used.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for selective or renamed imports whose names are never used. Off by default.
 
 Reported:
 
@@ -182,14 +151,7 @@ auto positive(int[] scores) { return scores.filter!(score => score > 0); }
 
 ## `unused_label`
 
-Checks for unused labels.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for unused labels. On by default.
 
 Reported:
 
@@ -213,14 +175,7 @@ void clear(ref int count)
 
 ## `unused_parameter`
 
-Checks for unused function parameters.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for unused function parameters. On by default.
 
 Reported:
 
@@ -237,14 +192,7 @@ int doubled(int score) { return score * 2; }
 
 ## `unused_variable`
 
-Checks for unused variables.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for unused variables. On by default.
 
 Reported:
 
@@ -268,14 +216,7 @@ int doubled(int score)
 
 ## `useless_initializer`
 
-Check for useless user defined initializers.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for useless user defined initializers. Off by default.
 
 Reported:
 

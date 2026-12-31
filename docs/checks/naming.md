@@ -2,20 +2,18 @@
 
 Names of modules, types, functions and variables.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`module_name_matches_file`](#module_name_matches_file) · [`negative_names`](#negative_names) · [`style`](#style) · [`vague_names`](#vague_names)
+| Check | Looks for | Default |
+|---|---|---|
+| [`module_name_matches_file`](#module_name_matches_file) | Module declarations that do not match the file path | off |
+| [`negative_names`](#negative_names) | Negatively phrased names such as isNotReady | off |
+| [`style`](#style) | Names that do not follow the Phobos style guide | on |
+| [`vague_names`](#vague_names) | Vague names such as data, temp or obj | off |
 
 ## `module_name_matches_file`
 
-Check that the module declaration matches the file path.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for module declarations that do not match the file path. Off by default.
 
 Reported:
 
@@ -32,14 +30,10 @@ module module_name_matches_file_example;
 
 ## `negative_names`
 
-Check for negatively phrased names such as isNotReady.
+Check for negatively phrased names such as isNotReady. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `allowed` | list | `[]` | Names the negative_names check accepts. |
 
 Reported:
@@ -57,14 +51,10 @@ bool isReady;
 
 ## `style`
 
-Check variable, class, struct, interface, union, and function names against the Phobos style guide.
+Check for names that do not follow the Phobos style guide. On by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `module_name_regex` | string | `'^[\p{Ll}_\d]+$'` | Regular expression that every module and package name must match for style. |
 
 Reported:
@@ -82,14 +72,10 @@ int matchingName;
 
 ## `vague_names`
 
-Check for vague names such as data, temp or obj.
+Check for vague names such as data, temp or obj. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `names` | list | `[data, temp, tmp, obj, x, foo, bar, stuff, thing, info]` | Names vague_names reports. |
 | `type_suffixes` | list | `[Manager, Helper, Util, Utils, Processor, Handler]` | Type-name suffixes vague_names reports, such as Manager or Helper. |
 

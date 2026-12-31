@@ -8,7 +8,7 @@ format:
   indentation_width: 4
 
 checks:
-  # Check variable, class, struct, interface, union, and function names against the Phobos style guide
+  # Check for names that do not follow the Phobos style guide
   style:
     enabled: true
     # Regular expression that every module and package name must match for style_check
@@ -22,7 +22,7 @@ checks:
   auto_function:
     enabled: true
 
-  # Check that if|else|for|foreach|while|do|try|catch are always followed by a BlockStatement { }
+  # Check for control statements whose body has no braces
   always_curly:
     enabled: true
 
@@ -34,7 +34,7 @@ checks:
   else_if_chain:
     enabled: true
 
-  # Check that control statements are separated from the surrounding statements by a blank line
+  # Check for control statements without a blank line before or after them
   statement_spacing:
     enabled: true
 
@@ -169,11 +169,11 @@ checks:
   forbidden_imports:
     enabled: true
 
-  # Check that imports follow the module layering declared in layers.json
+  # Check for imports that break the module layering declared in layers.json
   cross_layer_import:
     enabled: true
 
-  # Check for parameter groups shared by several functions and for runs of same-typed primitive parameters
+  # Check for parameter groups shared by several functions, and runs of same-typed primitive parameters
   parameter_clump:
     enabled: true
 
@@ -191,7 +191,7 @@ checks:
   duplicate_code:
     enabled: true
 
-  # Check for exactly one blank line around declarations with a body, and at most one elsewhere
+  # Check for missing or extra blank lines around declarations with a body, and repeated ones elsewhere
   declaration_spacing:
     enabled: true
 
@@ -219,7 +219,7 @@ checks:
   nondeterministic_tests:
     enabled: true
 
-  # Check that the module declaration matches the file path
+  # Check for module declarations that do not match the file path
   module_name_matches_file:
     enabled: true
 
@@ -227,7 +227,7 @@ checks:
   public_import_only_module:
     enabled: true
 
-  # Check that a test module imports the module it is named after
+  # Check for test modules that do not import the module they are named after
   test_imports_subject:
     enabled: true
 
@@ -235,7 +235,7 @@ checks:
   forwarding_class:
     enabled: true
 
-  # Check for std.net.curl and vibe.d HTTP requests without a timeout
+  # Check for HTTP requests (std.net.curl, vibe.d) without a timeout
   http_timeout:
     enabled: true
 

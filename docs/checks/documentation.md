@@ -2,20 +2,20 @@
 
 Doc comments on public declarations and the comments inside the code.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`closing_brace_comment`](#closing_brace_comment) · [`commented_code`](#commented_code) · [`has_public_example`](#has_public_example) · [`max_comment_lines`](#max_comment_lines) · [`properly_documented_public_functions`](#properly_documented_public_functions) · [`undocumented_declaration`](#undocumented_declaration)
+| Check | Looks for | Default |
+|---|---|---|
+| [`closing_brace_comment`](#closing_brace_comment) | Comments after closing braces such as } // end if | off |
+| [`commented_code`](#commented_code) | Comments that contain D code | off |
+| [`has_public_example`](#has_public_example) | Public declarations without a documented unittest | off |
+| [`max_comment_lines`](#max_comment_lines) | Comments longer than the limit set for their kind | off |
+| [`properly_documented_public_functions`](#properly_documented_public_functions) | Public functions with missing or wrong Params, Returns or Throws docs | off |
+| [`undocumented_declaration`](#undocumented_declaration) | Undocumented public declarations | on |
 
 ## `closing_brace_comment`
 
-Check for comments after closing braces such as } // end if.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for comments after closing braces such as } // end if. Off by default.
 
 Reported:
 
@@ -38,14 +38,7 @@ void clear(ref int count)
 
 ## `commented_code`
 
-Check for comments that contain D code.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for comments that contain D code. Off by default.
 
 Reported:
 
@@ -69,14 +62,7 @@ void clear(ref int count)
 
 ## `has_public_example`
 
-Check public declarations without a documented unittest.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for public declarations without a documented unittest. Off by default.
 
 Reported:
 
@@ -98,14 +84,10 @@ unittest { assert(pairSize() == 2); }
 
 ## `max_comment_lines`
 
-Check for comments longer than the limit set for their kind.
+Check for comments longer than the limit set for their kind. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `line` | int | `5` | Maximum number of lines in a // comment run; -1 means unlimited. |
 | `block` | int | `5` | Maximum number of lines in a /* */ comment; -1 means unlimited. |
 | `nesting` | int | `5` | Maximum number of lines in a /+ +/ comment; -1 means unlimited. |
@@ -139,14 +121,7 @@ enum maxAttempts = 2;
 
 ## `properly_documented_public_functions`
 
-Check for properly documented public functions (Returns, Params)
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for public functions with missing or wrong Params, Returns or Throws docs. Off by default.
 
 Reported:
 
@@ -167,14 +142,7 @@ void report(int total) { import std.stdio; writeln(total); }
 
 ## `undocumented_declaration`
 
-Checks for undocumented public declarations.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for undocumented public declarations. On by default.
 
 Reported:
 

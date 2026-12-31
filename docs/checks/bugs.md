@@ -2,20 +2,39 @@
 
 Code that is likely wrong or that behaves differently from how it reads.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`asm_style`](#asm_style) · [`auto_function`](#auto_function) · [`auto_ref_assignment`](#auto_ref_assignment) · [`backwards_range`](#backwards_range) · [`body_on_disabled_func`](#body_on_disabled_func) · [`builtin_property_names`](#builtin_property_names) · [`catch_control_flow`](#catch_control_flow) · [`constructor`](#constructor) · [`delete`](#delete) · [`exception`](#exception) · [`http_timeout`](#http_timeout) · [`if_else_same`](#if_else_same) · [`incorrect_infinite_range`](#incorrect_infinite_range) · [`label_var_same_name`](#label_var_same_name) · [`lambda_return`](#lambda_return) · [`length_subtraction`](#length_subtraction) · [`logical_precedence`](#logical_precedence) · [`mismatched_args`](#mismatched_args) · [`object_const`](#object_const) · [`opequals_tohash`](#opequals_tohash) · [`static_if_else`](#static_if_else) · [`trust_too_much`](#trust_too_much) · [`unused_result`](#unused_result) · [`useless_assert`](#useless_assert) · [`vcall_in_ctor`](#vcall_in_ctor)
+| Check | Looks for | Default |
+|---|---|---|
+| [`asm_style`](#asm_style) | Confusing code in inline asm statements | on |
+| [`auto_function`](#auto_function) | Auto function without return statement | off |
+| [`auto_ref_assignment`](#auto_ref_assignment) | Assignment to auto-ref function parameters | on |
+| [`backwards_range`](#backwards_range) | Ranges and slices whose start is larger than their end | on |
+| [`body_on_disabled_func`](#body_on_disabled_func) | Function bodies on disabled functions | on |
+| [`builtin_property_names`](#builtin_property_names) | Methods or properties whose names conflict with built-in properties | on |
+| [`catch_control_flow`](#catch_control_flow) | Catch clauses that swallow exceptions or only branch on them | off |
+| [`constructor`](#constructor) | Constructors that are ambiguous or can never use their default arguments | on |
+| [`delete`](#delete) | Use of the deprecated 'delete' keyword | on |
+| [`exception`](#exception) | Catch clauses that catch Error or Throwable | on |
+| [`http_timeout`](#http_timeout) | HTTP requests (std.net.curl, vibe.d) without a timeout | off |
+| [`if_else_same`](#if_else_same) | If statements whose 'then' block is the same as the 'else' block | on |
+| [`incorrect_infinite_range`](#incorrect_infinite_range) | Incorrect infinite range definitions | on |
+| [`label_var_same_name`](#label_var_same_name) | Labels with the same name as variables | on |
+| [`lambda_return`](#lambda_return) | Unclear lambda syntax | on |
+| [`length_subtraction`](#length_subtraction) | Subtraction from .length properties | on |
+| [`logical_precedence`](#logical_precedence) | Confusing logical operator precedence | on |
+| [`mismatched_args`](#mismatched_args) | Mismatched argument and parameter names | on |
+| [`object_const`](#object_const) | Non-const opEquals, opCmp, toHash and toString methods | on |
+| [`opequals_tohash`](#opequals_tohash) | Types that define only one of opEquals and toHash | on |
+| [`static_if_else`](#static_if_else) | Else if that should be else static if | on |
+| [`trust_too_much`](#trust_too_much) | @trusted applied to a bigger scope than a single function | on |
+| [`unused_result`](#unused_result) | Unused function return values | on |
+| [`useless_assert`](#useless_assert) | Asserts that are always true | on |
+| [`vcall_in_ctor`](#vcall_in_ctor) | Virtual calls in the class constructors | on |
 
 ## `asm_style`
 
-Checks for confusing code in inline asm statements.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for confusing code in inline asm statements. On by default.
 
 Reported:
 
@@ -52,14 +71,7 @@ int loadSecond()
 
 ## `auto_function`
 
-Check for auto function without return statement.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for auto function without return statement. Off by default.
 
 Reported:
 
@@ -82,14 +94,7 @@ void clear(ref int count)
 
 ## `auto_ref_assignment`
 
-Checks for assignment to auto-ref function parameters.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for assignment to auto-ref function parameters. On by default.
 
 Reported:
 
@@ -112,14 +117,7 @@ void reset(T)(ref T count)
 
 ## `backwards_range`
 
-Checks for .. expressions where the left side is larger than the right.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for ranges and slices whose start is larger than their end. On by default.
 
 Reported:
 
@@ -142,14 +140,7 @@ int[] middle(int[] scores)
 
 ## `body_on_disabled_func`
 
-Check for function bodies on disabled functions.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for function bodies on disabled functions. On by default.
 
 Reported:
 
@@ -172,14 +163,7 @@ struct Session
 
 ## `builtin_property_names`
 
-Checks for methods or properties whose names conflict with built-in properties.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for methods or properties whose names conflict with built-in properties. On by default.
 
 Reported:
 
@@ -202,14 +186,7 @@ struct Counter
 
 ## `catch_control_flow`
 
-Check for catch clauses that swallow exceptions or only branch on them.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for catch clauses that swallow exceptions or only branch on them. Off by default.
 
 Reported:
 
@@ -233,14 +210,7 @@ void sync(void delegate() flush)
 
 ## `constructor`
 
-Checks for some problems with constructors.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for constructors that are ambiguous or can never use their default arguments. On by default.
 
 Reported:
 
@@ -269,14 +239,7 @@ class Counter
 
 ## `delete`
 
-Check for use of the deprecated 'delete' keyword.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for use of the deprecated 'delete' keyword. On by default.
 
 Reported:
 
@@ -304,14 +267,7 @@ void release()
 
 ## `exception`
 
-Check for poor exception handling practices.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for catch clauses that catch Error or Throwable. On by default.
 
 Reported:
 
@@ -336,14 +292,7 @@ void report(void delegate() save)
 
 ## `http_timeout`
 
-Check for std.net.curl and vibe.d HTTP requests without a timeout.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for HTTP requests (std.net.curl, vibe.d) without a timeout. Off by default.
 
 Reported:
 
@@ -375,14 +324,7 @@ string fetch(string url)
 
 ## `if_else_same`
 
-Checks for if statements whose 'then' block is the same as the 'else' block.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for if statements whose 'then' block is the same as the 'else' block. On by default.
 
 Reported:
 
@@ -408,14 +350,7 @@ int fee(bool express)
 
 ## `incorrect_infinite_range`
 
-Checks for incorrect infinite range definitions.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for incorrect infinite range definitions. On by default.
 
 Reported:
 
@@ -442,14 +377,7 @@ struct Ones
 
 ## `label_var_same_name`
 
-Checks for labels with the same name as variables.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for labels with the same name as variables. On by default.
 
 Reported:
 
@@ -480,14 +408,7 @@ void drain(int[] batches)
 
 ## `lambda_return`
 
-Check for unclear lambda syntax.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for unclear lambda syntax. On by default.
 
 Reported:
 
@@ -512,14 +433,7 @@ auto doubled(int[] scores)
 
 ## `length_subtraction`
 
-Checks for subtraction from .length properties.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for subtraction from .length properties. On by default.
 
 Reported:
 
@@ -542,14 +456,7 @@ bool hasNext(size_t index, int[] scores)
 
 ## `logical_precedence`
 
-Checks for confusing logical operator precedence.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for confusing logical operator precedence. On by default.
 
 Reported:
 
@@ -572,14 +479,7 @@ bool mayRead(bool member, bool active, bool admin)
 
 ## `mismatched_args`
 
-Checks for mismatched argument and parameter names.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for mismatched argument and parameter names. On by default.
 
 Reported:
 
@@ -606,14 +506,7 @@ int span(int lower, int upper)
 
 ## `object_const`
 
-Checks that opEquals, opCmp, toHash, and toString are either const, immutable, or inout.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for non-const opEquals, opCmp, toHash and toString methods. On by default.
 
 Reported:
 
@@ -636,14 +529,7 @@ struct Ticket
 
 ## `opequals_tohash`
 
-Checks that opEquals and toHash are both defined or neither are defined.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for types that define only one of opEquals and toHash. On by default.
 
 Reported:
 
@@ -672,14 +558,7 @@ struct Ticket
 
 ## `static_if_else`
 
-Checks for else if that should be else static if.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for else if that should be else static if. On by default.
 
 Reported:
 
@@ -706,14 +585,7 @@ size_t width(T)()
 
 ## `trust_too_much`
 
-Check for @trusted applied to a bigger scope than a single function.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for @trusted applied to a bigger scope than a single function. On by default.
 
 Reported:
 
@@ -737,14 +609,7 @@ uint floatBits(float value) @trusted
 
 ## `unused_result`
 
-Check for unused function return values.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for unused function return values. On by default.
 
 Reported:
 
@@ -771,14 +636,7 @@ void advance(ref int score)
 
 ## `useless_assert`
 
-Checks for asserts that are always true.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Checks for asserts that are always true. On by default.
 
 Reported:
 
@@ -803,14 +661,7 @@ unittest
 
 ## `vcall_in_ctor`
 
-Check for virtual calls in the class constructors.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for virtual calls in the class constructors. On by default.
 
 Reported:
 

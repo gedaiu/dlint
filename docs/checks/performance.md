@@ -2,20 +2,20 @@
 
 Hidden allocations and indirection in code that has to be fast.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`append_in_loop`](#append_in_loop) · [`array_iteration`](#array_iteration) · [`enum_array_literal`](#enum_array_literal) · [`missing_nogc`](#missing_nogc) · [`non_final_class`](#non_final_class) · [`raw_loop`](#raw_loop)
+| Check | Looks for | Default |
+|---|---|---|
+| [`append_in_loop`](#append_in_loop) | `~=` inside loops on arrays without an earlier `reserve` call | off |
+| [`array_iteration`](#array_iteration) | `foreach` over `.array`, which copies a range only to iterate it | off |
+| [`enum_array_literal`](#enum_array_literal) | Array literals that cause unnecessary allocation | on |
+| [`missing_nogc`](#missing_nogc) | Functions not marked @nogc, skipping those whose attributes are inferred | off |
+| [`non_final_class`](#non_final_class) | Classes that are neither final nor abstract and are not extended in their module | off |
+| [`raw_loop`](#raw_loop) | Range algorithms called with a lambda that a plain loop can replace | off |
 
 ## `append_in_loop`
 
-Check for `~=` inside loops on arrays without an earlier `reserve` call.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for `~=` inside loops on arrays without an earlier `reserve` call. Off by default.
 
 Reported:
 
@@ -45,14 +45,7 @@ int[] doubleScores(int[] scores)
 
 ## `array_iteration`
 
-Check for `foreach` over `.array`, which copies a range only to iterate it.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for `foreach` over `.array`, which copies a range only to iterate it. Off by default.
 
 Reported:
 
@@ -83,14 +76,7 @@ int total(R)(R scores)
 
 ## `enum_array_literal`
 
-Check for array literals that cause unnecessary allocation.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `true` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for array literals that cause unnecessary allocation. On by default.
 
 Reported:
 
@@ -107,14 +93,7 @@ static immutable weights = [2, 3, 5];
 
 ## `missing_nogc`
 
-Check for functions not marked @nogc, skipping those whose attributes are inferred.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for functions not marked @nogc, skipping those whose attributes are inferred. Off by default.
 
 Reported:
 
@@ -131,14 +110,10 @@ int twice(int value) @nogc { return value * 2; }
 
 ## `non_final_class`
 
-Check for classes that are neither final nor abstract and are not extended in their module.
+Check for classes that are neither final nor abstract and are not extended in their module. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `extensible` | list | `[]` | Class names that are meant to be extended, for non_final_class. |
 
 Reported:
@@ -156,14 +131,10 @@ final class Counter { int count; }
 
 ## `raw_loop`
 
-Check for range algorithms called with a lambda that a plain loop can replace.
+Check for range algorithms called with a lambda that a plain loop can replace. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `functions` | list | `[map, filter, each, reduce, fold, any, all, count, countUntil, canFind, find, until, minElement, maxElement, sum]` | Range functions reported by raw_loop. |
 
 Reported:

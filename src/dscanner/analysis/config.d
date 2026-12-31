@@ -89,7 +89,7 @@ StaticAnalysisConfig disabledConfig()
 struct StaticAnalysisConfig
 {
 	/// Validates declaration names against Phobos naming conventions.
-	@INI("Check variable, class, struct, interface, union, and function names against the Phobos style guide")
+	@INI("Check for names that do not follow the Phobos style guide")
 	string style_check = Check.enabled;
 
 	/// Pattern accepted for package and module identifiers.
@@ -102,7 +102,7 @@ struct StaticAnalysisConfig
 	string enum_array_literal_check = Check.enabled;
 
 	/// Flags exception handlers that mask errors.
-	@INI("Check for poor exception handling practices")
+	@INI("Check for catch clauses that catch Error or Throwable")
 	string exception_check = Check.enabled;
 
 	/// Flags the obsolete delete expression.
@@ -115,15 +115,15 @@ struct StaticAnalysisConfig
 	string float_operator_check = Check.enabled;
 
 	/// Flags hard-to-read numeric literals.
-	@INI("Check number literals for readability")
+	@INI("Check for long number literals without underscores")
 	string number_style_check = Check.enabled;
 
 	/// Validates qualifiers on standard Object methods.
-	@INI("Checks that opEquals, opCmp, toHash, and toString are either const, immutable, or inout.")
+	@INI("Check for non-const opEquals, opCmp, toHash and toString methods")
 	string object_const_check = Check.enabled;
 
 	/// Detects ranges written with reversed bounds.
-	@INI("Checks for .. expressions where the left side is larger than the right.")
+	@INI("Check for ranges and slices whose start is larger than their end")
 	string backwards_range_check = Check.enabled;
 
 	/// Finds identical alternatives in conditional expressions or statements.
@@ -131,7 +131,7 @@ struct StaticAnalysisConfig
 	string if_else_same_check = Check.enabled;
 
 	/// Detects suspicious constructor declarations.
-	@INI("Checks for some problems with constructors")
+	@INI("Check for constructors that are ambiguous or can never use their default arguments")
 	string constructor_check = Check.enabled;
 
 	/// Reports variables with no observed use.
@@ -152,7 +152,7 @@ struct StaticAnalysisConfig
 	string duplicate_attribute = Check.enabled;
 
 	/// Requires paired equality and hash implementations.
-	@INI("Checks that opEquals and toHash are both defined or neither are defined")
+	@INI("Check for types that define only one of opEquals and toHash")
 	string opequals_tohash_check = Check.enabled;
 
 	/// Detects potential underflow in length arithmetic.
@@ -248,7 +248,7 @@ struct StaticAnalysisConfig
 	string auto_function_check = Check.disabled;
 
 	/// Requires braces around control statement bodies.
-	@INI("Check that if|else|for|foreach|while|do|try|catch are always followed by a BlockStatement { }")
+	@INI("Check for control statements whose body has no braces")
 	string always_curly_check = Check.disabled;
 
 	/// Flags conditional statements inside other conditionals.
@@ -260,7 +260,7 @@ struct StaticAnalysisConfig
 	string else_if_chain_check = Check.disabled;
 
 	/// Requires space around control flow within a statement list.
-	@INI("Check that control statements are separated from the surrounding statements by a blank line")
+	@INI("Check for control statements without a blank line before or after them")
 	string statement_spacing_check = Check.disabled;
 
 	/// Detects attributes that can fit on the signature line.
@@ -472,7 +472,7 @@ struct StaticAnalysisConfig
 	string forbidden_imports = "";
 
 	/// Validates dependencies against the project's layer definitions.
-	@INI("Check that imports follow the module layering declared in layers.json")
+	@INI("Check for imports that break the module layering declared in layers.json")
 	string cross_layer_import_check = Check.disabled;
 
 	/// Layer configuration path, or empty to discover it from the source file.
@@ -481,7 +481,7 @@ struct StaticAnalysisConfig
 	string layers_file = "";
 
 	/// Detects recurring parameter groups and repeated primitive types.
-	@INI("Check for parameter groups shared by several functions and for runs of same-typed primitive parameters")
+	@INI("Check for parameter groups shared by several functions, and runs of same-typed primitive parameters")
 	string parameter_clump_check = Check.disabled;
 
 	/// Smallest shared parameter group worth reporting.
@@ -533,7 +533,7 @@ struct StaticAnalysisConfig
 	bool clone_ignore_literals = false;
 
 	/// Validates blank lines between adjacent declarations.
-	@INI("Check for exactly one blank line around declarations with a body, and at most one elsewhere")
+	@INI("Check for missing or extra blank lines around declarations with a body, and repeated ones elsewhere")
 	string declaration_spacing_check = Check.disabled;
 
 	/// Flags test names phrased with the word should.
@@ -566,7 +566,7 @@ struct StaticAnalysisConfig
 	string nondeterministic_tests_check = Check.disabled;
 
 	/// Checks declared module names against source locations.
-	@INI("Check that the module declaration matches the file path")
+	@INI("Check for module declarations that do not match the file path")
 	string module_name_matches_file_check = Check.disabled;
 
 	/// Flags re-export-only modules outside package files.
@@ -574,7 +574,7 @@ struct StaticAnalysisConfig
 	string public_import_only_module_check = Check.disabled;
 
 	/// Requires test modules to import their inferred subject.
-	@INI("Check that a test module imports the module it is named after")
+	@INI("Check for test modules that do not import the module they are named after")
 	string test_imports_subject_check = Check.disabled;
 
 	/// Detects classes that only delegate to one member.
@@ -582,19 +582,19 @@ struct StaticAnalysisConfig
 	string forwarding_class_check = Check.disabled;
 
 	/// Requires timeouts on supported HTTP client calls.
-	@INI("Check for std.net.curl and vibe.d HTTP requests without a timeout")
+	@INI("Check for HTTP requests (std.net.curl, vibe.d) without a timeout")
 	string http_timeout_check = Check.disabled;
 
 	/// Requires imports in a scope to be sorted.
-	@INI("Check for sortedness of imports")
+	@INI("Check for imports that are not sorted")
 	string imports_sortedness = Check.disabled;
 
 	/// Checks the attributes applied to unit tests.
-	@INI("Check for explicitly annotated unittests")
+	@INI("Check for unittests without an explicit @safe or @system")
 	string explicitly_annotated_unittests = Check.disabled;
 
 	/// Checks documentation against public function signatures.
-	@INI("Check for properly documented public functions (Returns, Params)")
+	@INI("Check for public functions with missing or wrong Params, Returns or Throws docs")
 	string properly_documented_public_functions = Check.disabled;
 
 	/// Detects final annotations that have no effect.
@@ -610,7 +610,7 @@ struct StaticAnalysisConfig
 	string useless_initializer = Check.disabled;
 
 	/// Requires opening braces on their own lines.
-	@INI("Check allman brace style")
+	@INI("Check for braces that are not on their own line")
 	string allman_braces_check = Check.disabled;
 
 	/// Flags declaration attributes that have no effect.
@@ -618,7 +618,7 @@ struct StaticAnalysisConfig
 	string redundant_attributes_check = Check.enabled;
 
 	/// Requires documented examples for public declarations.
-	@INI("Check public declarations without a documented unittest")
+	@INI("Check for public declarations without a documented unittest")
 	string has_public_example = Check.disabled;
 
 	/// Requires assertion failures to explain their cause.
@@ -626,7 +626,7 @@ struct StaticAnalysisConfig
 	string assert_without_msg = Check.disabled;
 
 	/// Checks alignment of template constraints.
-	@INI("Check indent of if constraints")
+	@INI("Check for template constraints that are not indented like their function")
 	string if_constraints_indent = Check.disabled;
 
 	/// Restricts trusted annotations to individual functions.
@@ -642,7 +642,7 @@ struct StaticAnalysisConfig
 	string unused_result = Check.enabled;
 
 	/// Limits the number of independent paths through a function.
-	@INI("Enable cyclomatic complexity check")
+	@INI("Check for functions with a high cyclomatic complexity")
 	string cyclomatic_complexity = Check.disabled;
 
 	/// Largest permitted cyclomatic complexity.

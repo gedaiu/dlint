@@ -2,20 +2,23 @@
 
 How unit tests are named, written and annotated.
 
-This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [Back to the configuration reference](../../README.md#configuration-reference).
+This file is generated with `dlint --configReference README.md`. Every example in it is run by the unit tests. [All checks](../../README.md#checks) · [Settings that every check has](../../README.md#configuration)
 
-[`assert_without_msg`](#assert_without_msg) · [`explicitly_annotated_unittests`](#explicitly_annotated_unittests) · [`max_asserts`](#max_asserts) · [`nondeterministic_tests`](#nondeterministic_tests) · [`test_conditionals`](#test_conditionals) · [`test_imports_subject`](#test_imports_subject) · [`test_loops`](#test_loops) · [`test_name_should`](#test_name_should) · [`unittest_string_name`](#unittest_string_name)
+| Check | Looks for | Default |
+|---|---|---|
+| [`assert_without_msg`](#assert_without_msg) | Asserts without an explanatory message | off |
+| [`explicitly_annotated_unittests`](#explicitly_annotated_unittests) | Unittests without an explicit @safe or @system | off |
+| [`max_asserts`](#max_asserts) | Unittest blocks with too many asserts | off |
+| [`nondeterministic_tests`](#nondeterministic_tests) | Wall-clock time and unseeded randomness in unittest blocks | off |
+| [`test_conditionals`](#test_conditionals) | If, switch and ?: inside unittests and trial it/describe/describeCredentialsRule calls | off |
+| [`test_imports_subject`](#test_imports_subject) | Test modules that do not import the module they are named after | off |
+| [`test_loops`](#test_loops) | Loops inside unittests and trial it/describe/describeCredentialsRule calls | off |
+| [`test_name_should`](#test_name_should) | "should" in unittest doc comments and trial it/describe names | off |
+| [`unittest_string_name`](#unittest_string_name) | Unittests named with a string attribute instead of a /// comment | off |
 
 ## `assert_without_msg`
 
-Check for asserts without an explanatory message.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for asserts without an explanatory message. Off by default.
 
 Reported:
 
@@ -38,14 +41,7 @@ unittest
 
 ## `explicitly_annotated_unittests`
 
-Check for explicitly annotated unittests.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for unittests without an explicit @safe or @system. Off by default.
 
 Reported:
 
@@ -68,14 +64,10 @@ Accepted:
 
 ## `max_asserts`
 
-Check for unittest blocks with too many asserts.
+Check for unittest blocks with too many asserts. Off by default.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
 | `max` | int | `10` | Maximum number of asserts in one unittest block. |
 
 Reported:
@@ -114,14 +106,7 @@ unittest
 
 ## `nondeterministic_tests`
 
-Check for wall-clock time and unseeded randomness in unittest blocks.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for wall-clock time and unseeded randomness in unittest blocks. Off by default.
 
 Reported:
 
@@ -150,14 +135,7 @@ unittest
 
 ## `test_conditionals`
 
-Check for if, switch and ?: inside unittests and trial it/describe/describeCredentialsRule calls.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for if, switch and ?: inside unittests and trial it/describe/describeCredentialsRule calls. Off by default.
 
 Reported:
 
@@ -182,14 +160,7 @@ unittest
 
 ## `test_imports_subject`
 
-Check that a test module imports the module it is named after.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for test modules that do not import the module they are named after. Off by default.
 
 The example is the file `tests/shop/cart.d`.
 
@@ -219,14 +190,7 @@ import std.algorithm : sum;
 
 ## `test_loops`
 
-Check for loops inside unittests and trial it/describe/describeCredentialsRule calls.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for loops inside unittests and trial it/describe/describeCredentialsRule calls. Off by default.
 
 Reported:
 
@@ -252,14 +216,7 @@ unittest
 
 ## `test_name_should`
 
-Check for "should" in unittest doc comments and trial it/describe names.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for "should" in unittest doc comments and trial it/describe names. Off by default.
 
 Reported:
 
@@ -278,14 +235,7 @@ unittest { assert(2 + 3 == 5); }
 
 ## `unittest_string_name`
 
-Check for unittests named with a string attribute instead of a /// comment.
-
-| Setting | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool | `false` | Runs the check |
-| `skip_tests` | bool | `false` | Leaves unittest code out of the check |
-| `include` | list | `[]` | Runs the check only in modules whose name contains one of these |
-| `exclude` | list | `[]` | Leaves out modules whose name contains one of these |
+Check for unittests named with a string attribute instead of a /// comment. Off by default.
 
 Reported:
 
