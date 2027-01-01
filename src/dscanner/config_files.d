@@ -6,20 +6,23 @@
 /// Finds, reads and converts configuration files. Editors use it to agree with the command line.
 module dscanner.config_files;
 
-import std.algorithm : canFind;
-import std.array : array;
+import std.algorithm : canFind, startsWith;
+import std.array : appender, array;
 import std.exception : enforce;
 import std.file : exists, readText, write;
 import std.path : buildPath, dirName, extension, pathSplitter;
 import std.range : empty, popBack;
+import std.string : lineSplitter, strip;
 
 import dscanner.analysis.config : defaultStaticAnalysisConfig, StaticAnalysisConfig;
 import dscanner.analysis.config_yaml : iniConfigToYaml, parseYamlConfig;
+import dscanner.utils : absoluteNormalizedPath;
 import inifiled : readINIFile;
 
 /// The YAML configuration names, first the one that new files get and last the ones of D-Scanner projects
 private static immutable YAML_FILE_NAMES = ["dlint.yaml", "dlint.yml", "dscanner.yaml", "dscanner.yml"];
 private enum INI_FILE_NAME = "dscanner.ini";
+private enum IGNORE_FILE_NAME = ".dlintignore";
 
 /// Every configuration file name, in the order they are looked for
 static immutable CONFIG_FILE_NAMES = YAML_FILE_NAMES ~ INI_FILE_NAME;
@@ -109,6 +112,41 @@ string findProjectConfig(string folder)
 	return ConfigurationFolder.nearestFile(folder, CONFIG_FILE_NAMES);
 }
 
+/// Returns: the absolute paths listed in the .dlintignore next to the project configuration of a folder
+string[] ignoredPaths(string folder)
+{
+	const config = findProjectConfig(folder);
+
+	if (config is null)
+	{
+		return null;
+	}
+
+	const root = dirName(config);
+	const ignorePath = buildPath(root, IGNORE_FILE_NAME);
+
+	if (!exists(ignorePath))
+	{
+		return null;
+	}
+
+	auto ignored = appender!(string[]);
+
+	foreach (line; readText(ignorePath).lineSplitter)
+	{
+		const entry = line.strip;
+
+		if (entry.empty || entry.startsWith("#"))
+		{
+			continue;
+		}
+
+		ignored.put(absoluteNormalizedPath(buildPath(root, entry)));
+	}
+
+	return ignored.data;
+}
+
 private struct ConfigurationFolder
 {
 	static string nearestFile(string folder, const string[] names)
@@ -193,6 +231,24 @@ version (unittest)
 
 		test(folder);
 	}
+}
+
+/// A folder without a .dlintignore ignores nothing
+unittest
+{
+	inFolderWith(["dlint.yaml"], (folder) {
+		assert(ignoredPaths(folder) == []);
+	});
+}
+
+/// The .dlintignore of a parent configuration lists paths, without blank lines and comments
+unittest
+{
+	inFolderWith(["dlint.yaml", "source/app.d"], (folder) {
+		write(buildPath(folder, ".dlintignore"), "# third party\r\n\r\n  vendor/ \r\nsource/app.d\n");
+		assert(ignoredPaths(buildPath(folder, "source"))
+			== [buildPath(folder, "vendor"), buildPath(folder, "source", "app.d")]);
+	});
 }
 
 /// Converting without a dscanner.ini fails and names the folder

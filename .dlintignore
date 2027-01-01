@@ -1,0 +1,14 @@
+# git submodules, which are other projects
+libdparse
+inifiled
+containers
+libddoc
+d-test-utils
+DCD
+dmd
+dyaml
+tinyendian
+
+# these break the rules on purpose, to show and test the checks
+docs/examples
+tests/it

@@ -37,7 +37,7 @@ import dscanner.analysis.config_yaml : toYaml, yamlDefaultConfig;
 import dscanner.analysis.autofix : listAutofixes;
 import dscanner.analysis.cross_layer_import : LayersFileException;
 import dscanner.config_files : configurationLocation, convertIniConfig, defaultConfigTarget, findProjectConfig,
-	readConfigFile;
+	ignoredPaths, readConfigFile;
 import dscanner.dscanner_version;
 import dscanner.utils;
 
@@ -84,36 +84,26 @@ private struct CommandLineOptions
 
 	static string[] sourceArguments(string[] args, string[] excludePaths)
 	{
-		auto expanded = expandArgs(args);
-
-		if (!excludePaths.length)
-		{
-			return expanded;
-		}
-
-		bool isIncluded(string argument)
+		bool isExcluded(string source)
 		{
 			foreach (path; excludePaths)
 			{
-				if (argument.isSubpathOf(path))
+				if (source.isSubpathOf(path))
 				{
-					return false;
+					return true;
 				}
 			}
 
-			return true;
+			return false;
 		}
 
-		import std.array : appender;
-
 		auto included = appender!(string[]);
-		included.put(expanded[0]);
 
-		foreach (argument; args[1 .. $])
+		foreach (source; expandArgs(args))
 		{
-			if (isIncluded(argument))
+			if (source == "stdin" || !isExcluded(source))
 			{
-				included.put(argument);
+				included.put(source);
 			}
 		}
 
@@ -291,6 +281,11 @@ else
 	{
 		stderr.writefln("No dlint.yaml found in %s or any of its parent folders.", getcwd());
 		return 1;
+	}
+
+	if (needsProjectConfig && args.length == 1)
+	{
+		options.excludePaths ~= ignoredPaths(getcwd());
 	}
 
 	return runCommand(options, args, CommandLineOptions.sourceArguments(args, options.excludePaths));
@@ -644,7 +639,9 @@ Options:
         directories.
 
     --exclude <file | directory>..., <file | directory>
-        Specify files or directories that will be ignored by dlint.
+        Specify files or directories that will be ignored by dlint. A run of
+        "%1$s" or "%1$s lint" without files also skips the paths listed in the
+        .dlintignore next to its configuration.
 
     --syntaxCheck <file>, -s <file>
         Lexes and parses sourceFile, printing the line and column number of

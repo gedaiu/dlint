@@ -70,6 +70,16 @@ dlint fix --applySingle source/  # apply every fix that has only one solution
 dlint exits with status 1 when it finds a problem. It skips hidden folders such as `.dub` and `.git`, and the
 `trial_root.d` files that the trial test runner generates.
 
+A run without paths, `dlint` or `dlint lint`, also skips what the `.dlintignore` next to the configuration
+lists. Write one file or folder per line, relative to that folder. Lines that start with `#` are comments, and
+globs are not supported.
+
+```
+# third party code
+vendor
+source/generated.d
+```
+
 In a terminal, dlint ends with a table of warnings per check. Piped output and the other formats leave it out.
 
 ## Configuration

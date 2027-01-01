@@ -306,4 +306,75 @@ if [ "$(grep -c "a_many_errors.d" "$PROJECT_DIR/output.txt")" -gt 20 ]; then
 	false
 fi
 
+# lists, sorted, the file of every warning of a dlint run in the folder given first
+function linted_files {
+	(cd "$1" && shift && dlint -f '{filepath}' "$@") | LC_ALL=C sort
+}
+
+IGNORING="$PROJECT_DIR/ignoring"
+mkdir -p "$IGNORING/source/a_generated" "$IGNORING/vendor" "$IGNORING/vendored"
+for FILE in a_generated.d source/a_generated/table.d source/app.d vendor/a_library.d vendored/library.d; do
+	echo 'int value;' > "$IGNORING/$FILE"
+done
+printf 'checks:\n  undocumented_declaration:\n    enabled: true\n' > "$IGNORING/dlint.yaml"
+printf '# third party code\n\nvendor/\n\n# generated code\na_generated.d\nsource/a_generated\n' > "$IGNORING/.dlintignore"
+
+# check that .dlintignore does not apply to the paths named on the command line
+section "Test a path listed in .dlintignore is linted when named"
+NAMED="a_generated.d
+vendor/a_library.d"
+if ! diff <(echo "$NAMED") <(linted_files "$IGNORING" lint vendor a_generated.d); then
+	echo "dlint did not lint the named paths that .dlintignore lists"
+	false
+fi
+
+# check that a .dlintignore line names a whole path and not the start of one
+section "Test .dlintignore vendor keeps the vendored folder"
+if ! grep -Fx "./vendored/library.d" <(linted_files "$IGNORING"); then
+	echo "dlint skipped vendored although .dlintignore only lists vendor"
+	false
+fi
+
+# check that a run without paths skips what .dlintignore lists, relative to its own folder
+section "Test bare dlint skips the paths listed in .dlintignore"
+KEPT="./source/app.d
+./vendored/library.d"
+for COMMAND in "" "lint"; do
+	if ! diff <(echo "$KEPT") <(linted_files "$IGNORING" $COMMAND); then
+		echo "dlint $COMMAND did not skip the paths listed in .dlintignore"
+		false
+	fi
+	if ! diff <(echo "./app.d") <(linted_files "$IGNORING/source" $COMMAND); then
+		echo "dlint $COMMAND in a subfolder did not skip the paths listed in .dlintignore"
+		false
+	fi
+done
+
+# check that a run with nothing left to lint succeeds silently and does not fall back to reading stdin
+section "Test dlint prints nothing when .dlintignore lists everything"
+printf 'a_generated.d\nsource\nvendor\nvendored\n' > "$IGNORING/.dlintignore"
+status=0
+(cd "$IGNORING" && echo 'int value;' | dlint > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+if [ "$status" -ne 0 ] || [ -s "$PROJECT_DIR/output.txt" ]; then
+	echo "dlint with everything ignored exited with code $status and printed:"
+	cat "$PROJECT_DIR/output.txt"
+	false
+fi
+
+# check that --exclude skips the files found by walking a folder
+section "Test --exclude skips a folder"
+rm "$IGNORING/.dlintignore"
+NOT_EXCLUDED="./a_generated.d
+./source/a_generated/table.d
+./source/app.d
+./vendored/library.d"
+if ! diff <(echo "$NOT_EXCLUDED") <(linted_files "$IGNORING" --exclude vendor); then
+	echo "dlint --exclude vendor did not skip exactly the vendor folder"
+	false
+fi
+if ! diff <(echo "$NOT_EXCLUDED") <(linted_files "$IGNORING" lint --exclude vendor .); then
+	echo "dlint lint --exclude vendor . did not skip exactly the vendor folder"
+	false
+fi
+
 rm -r "$PROJECT_DIR"
