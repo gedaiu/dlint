@@ -2,6 +2,7 @@ module dscanner.analysis.base;
 
 import dparse.ast;
 import dscanner.analysis.source_range : SourcePositions;
+import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
 import std.array;
 import std.container;
 import std.string;
@@ -376,9 +377,9 @@ mixin template AnalyzerInfo(string checkName)
 }
 
 /// Traverses the DMD syntax tree and collects diagnostics.
-extern(C++) abstract class BaseAnalyzerDmd : SemanticTimeTransitiveVisitor
+extern(C++) abstract class BaseAnalyzerDmd : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	/// Sets up the check for one source file with the requested unittest policy.
 	extern(D) this(string fileName, TestCode testCode = TestCode.analyse)
@@ -544,9 +545,9 @@ extern (D) void acceptStaticForeachOperands(StaticForeach, Visitor)(StaticForeac
 }
 
 /// Collects the import aliases and selective renames of one scope; nested functions keep their own.
-extern (C++) final class ImportAliasCollector(AST) : SemanticTimeTransitiveVisitor
+extern (C++) final class ImportAliasCollector(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	string[] moduleAliases;
 	string[string] renamedImports;
@@ -578,9 +579,9 @@ extern (C++) final class ImportAliasCollector(AST) : SemanticTimeTransitiveVisit
 }
 
 /// Collects the path of every import in a module, including local and late imports
-extern (C++) class ImportedModuleCollector(AST) : SemanticTimeTransitiveVisitor
+extern (C++) class ImportedModuleCollector(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	string[][] modules;
 

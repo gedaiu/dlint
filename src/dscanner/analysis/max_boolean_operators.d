@@ -1,6 +1,7 @@
 module dscanner.analysis.max_boolean_operators;
 
 import dscanner.analysis.base;
+import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
 import dscanner.analysis.source_range : SourceToken, tokenAfter, tokensFrom;
 import dmd.tokens : TOK;
 import dmd.visitor;
@@ -108,9 +109,9 @@ extern (C++) final class MaxBooleanOperatorsCheck(AST) : BaseAnalyzerDmd
 	}
 }
 
-extern (C++) private final class BooleanOperatorCounter(AST) : SemanticTimeTransitiveVisitor
+extern (C++) private final class BooleanOperatorCounter(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 	import std.algorithm.comparison : min;
 
 	int count;

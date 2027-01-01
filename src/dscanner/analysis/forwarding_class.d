@@ -2,7 +2,7 @@ module dscanner.analysis.forwarding_class;
 
 import dscanner.analysis.base;
 import dmd.astenums : STC;
-import dmd.visitor : SemanticTimeTransitiveVisitor;
+import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
 import std.algorithm.searching : canFind;
 
 /// Checks for final classes whose methods all forward to a single field
@@ -192,9 +192,9 @@ extern (C++) final class ForwardingClassCheck(AST) : BaseAnalyzerDmd
 	}
 }
 
-extern (C++) private final class SideEffectFinder(AST) : SemanticTimeTransitiveVisitor
+extern (C++) private final class SideEffectFinder(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	bool found;
 

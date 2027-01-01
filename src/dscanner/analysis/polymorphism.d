@@ -1,6 +1,7 @@
 module dscanner.analysis.polymorphism;
 
 import dscanner.analysis.base;
+import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
 import dscanner.analysis.source_range : findToken;
 import dmd.tokens : EXP, TOK;
 import dmd.visitor;
@@ -228,9 +229,9 @@ extern (C++) final class PolymorphismCheck(AST) : BaseAnalyzerDmd
 	IgnoredDispatch exemptions;
 }
 
-extern (C++) private final class CaseCounter(AST) : SemanticTimeTransitiveVisitor
+extern (C++) private final class CaseCounter(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	int count;
 	string[] values;

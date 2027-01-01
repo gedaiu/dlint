@@ -2,11 +2,11 @@ module dscanner.analysis.catch_control_flow;
 
 import dscanner.analysis.base;
 import dmd.identifier : Identifier;
-import dmd.visitor : SemanticTimeTransitiveVisitor;
+import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
 
-extern (C++) private final class IdentifierUsage(AST) : SemanticTimeTransitiveVisitor
+extern (C++) private final class IdentifierUsage(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	Identifier identifier;
 	bool found;

@@ -1,6 +1,7 @@
 module dscanner.analysis.callee_below_caller;
 
 import dscanner.analysis.base;
+import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
 import dmd.visitor;
 import dmd.identifier : Identifier;
 import dmd.root.array : peekSlice;
@@ -458,9 +459,9 @@ extern (C++) final class CalleeBelowCallerCheck(AST) : BaseAnalyzerDmd
 	}
 }
 
-extern (C++) private final class ModuleFunctionCollector(AST) : SemanticTimeTransitiveVisitor
+extern (C++) private final class ModuleFunctionCollector(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	ModuleFunction[] functions;
 
@@ -546,9 +547,9 @@ extern (C++) private final class ModuleFunctionCollector(AST) : SemanticTimeTran
 	}
 }
 
-extern (C++) private final class CalledNameCollector(AST) : SemanticTimeTransitiveVisitor
+extern (C++) private final class CalledNameCollector(AST) : AttributedDeclaratorVisitor
 {
-	alias visit = SemanticTimeTransitiveVisitor.visit;
+	alias visit = AttributedDeclaratorVisitor.visit;
 
 	string[] calledNames;
 	string[] localNames;

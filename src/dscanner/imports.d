@@ -8,6 +8,7 @@ module dscanner.imports;
 import std.stdio;
 import std.container.rbtree;
 import dscanner.utils;
+import dscanner.analysis.transitive_visitor : acceptDeclarators;
 import dmd.visitor.permissive;
 import dmd.visitor.transitive;
 import dmd.tokens;
@@ -55,6 +56,11 @@ extern(C++) final class ImportVisitor(AST) : ParseTimeTransitiveVisitor!AST
 		s ~= to!string(imp.id.toChars());
 		imports.insert(s);
     }
+
+	override void visit(AST.CompoundDeclarationStatement compound)
+	{
+		acceptDeclarators(compound, this);
+	}
 
 	RedBlackTree!string imports;
 }
@@ -214,6 +220,33 @@ unittest
 	expected.insert("std.fish");
 	expected.insert("std.file");
 	expected.insert("std.experimental.dragon");
+
+	assert(expected == importedFiles);
+}
+
+unittest
+{
+	import std.file : write;
+	import dscanner.analysis.helpers : removeTestFile;
+
+	const deleteme = "test_attributed_declarators.txt";
+	write(deleteme, q{
+		void main()
+		{
+			extern (C) int first, second;
+			@(1) int third, fourth;
+			align(8) int fifth, sixth = () { import std.uuid; return 1; }();
+			import std.file;
+		}
+	});
+	scope (exit) removeTestFile(deleteme);
+
+	auto importedFiles = new RedBlackTree!(string);
+	visitFile(InputSource.file, deleteme, importedFiles);
+
+	auto expected = new RedBlackTree!(string);
+	expected.insert("std.uuid");
+	expected.insert("std.file");
 
 	assert(expected == importedFiles);
 }

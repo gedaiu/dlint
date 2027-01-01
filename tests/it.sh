@@ -377,4 +377,21 @@ if ! diff <(echo "$NOT_EXCLUDED") <(linted_files "$IGNORING" lint --exclude vend
 	false
 fi
 
+# check that declarators wrapped in an attribute inside a function do not abort the run
+section "Test attributed declarators inside a function are linted without a crash"
+mkdir "$PROJECT_DIR/declarators"
+printf 'void main()\n{\n\textern (C) int first, second;\n\t@(1) int third, fourth;\n\talign(8) int fifth, sixth;\n}\n' \
+	> "$PROJECT_DIR/declarators/a_attributed.d"
+printf 'int value;\n' > "$PROJECT_DIR/declarators/c_undocumented.d"
+printf 'checks:\n  undocumented_declaration:\n    enabled: true\n  callee_below_caller:\n    enabled: true\n' \
+	> "$PROJECT_DIR/declarators/dlint.yaml"
+status=0
+(cd "$PROJECT_DIR/declarators" && dlint > "$PROJECT_DIR/output.txt" 2>&1) || status=$?
+if [ "$status" -gt 1 ] || grep -F "AssertError" "$PROJECT_DIR/output.txt"; then
+	echo "dlint died with exit code $status on attributed declarators"
+	false
+fi
+grep -F "./c_undocumented.d(1:5)" "$PROJECT_DIR/output.txt"
+(cd "$PROJECT_DIR/declarators" && dlint --imports a_attributed.d > "$PROJECT_DIR/output.txt")
+
 rm -r "$PROJECT_DIR"
