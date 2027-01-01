@@ -67,7 +67,10 @@ dlint fix source/   # choose fixes one by one
 dlint fix --applySingle source/  # apply every fix that has only one solution
 ```
 
-dlint exits with status 1 when it finds a problem. It skips hidden folders such as `.dub` and `.git`.
+dlint exits with status 1 when it finds a problem. It skips hidden folders such as `.dub` and `.git`, and the
+`trial_root.d` files that the trial test runner generates.
+
+In a terminal, dlint ends with a table of warnings per check. Piped output and the other formats leave it out.
 
 ## Configuration
 

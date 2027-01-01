@@ -611,12 +611,21 @@ void generateSonarQubeGenericIssueDataReport(AnalysisInputs inputs,
 /// Returns: Whether any input produced a parse error or analysis warning.
 bool analyze(AnalysisInputs inputs, string errorFormat)
 {
+	size_t[string] ruleCounts;
+
+	return analyze(inputs, errorFormat, ruleCounts);
+}
+
+/// Like the two-argument `analyze`, also counting the warnings of each check in `ruleCounts`.
+bool analyze(AnalysisInputs inputs, string errorFormat, ref size_t[string] ruleCounts)
+{
 	void printWarnings(string errorFormat, MessageSet results, const(ubyte)[] code = null)
 	{
 		foreach (result; results[])
 		{
 			messageFunctionFormat(errorFormat, result, DiagnosticKind.warning, code is null
 				? readFile(result.fileName) : code);
+			ruleCounts[result.checkName]++;
 		}
 	}
 
@@ -988,6 +997,76 @@ unittest
 
 	assert(analyze(AnalysisInputs([unreadable, warned], defaultStaticAnalysisConfig()), defaultErrorFormat),
 		"an unreadable file is skipped and the remaining files are still analyzed");
+}
+
+version (unittest)
+{
+	private size_t[string] ruleCountsOf(const string[] sources, const StaticAnalysisConfig config)
+	{
+		import std.file : rmdirRecurse;
+
+		auto dir = makeScratchDir("rule_counts");
+
+		scope (exit)
+		{
+			rmdirRecurse(dir);
+		}
+
+		string[] fileNames;
+		fileNames.reserve(sources.length);
+
+		foreach (index, source; sources)
+		{
+			fileNames ~= writeScratchFile(buildPath(dir, "file" ~ index.to!string ~ ".d"), source);
+		}
+
+		size_t[string] ruleCounts;
+		cast(void) analyze(AnalysisInputs(fileNames, config), defaultErrorFormat, ruleCounts);
+		return ruleCounts;
+	}
+
+	private string cloneSource(string moduleName, string functionName)
+	{
+		return "module " ~ moduleName ~ ";\n\n/// doc\nint " ~ functionName ~ "(int[] values)\n" ~ q{{
+	int sum = 0;
+	int largest = 0;
+	int smallest = 0;
+
+	foreach (value; values)
+	{
+		sum += value * 2;
+		largest = value > largest ? value : largest;
+		smallest = value < smallest ? value : smallest;
+	}
+
+	return sum + largest - smallest;
+}
+};
+	}
+}
+
+unittest
+{
+	const size_t[string] expected;
+	const ruleCounts = ruleCountsOf([cleanSource], defaultStaticAnalysisConfig());
+
+	assert(ruleCounts == expected);
+}
+
+unittest
+{
+	const ruleCounts = ruleCountsOf([undocumentedSource, undocumentedSource], defaultStaticAnalysisConfig());
+
+	const expected = ["undocumented_declaration_check": size_t(2)];
+
+	assert(ruleCounts == expected);
+}
+
+unittest
+{
+	const sources = [cloneSource("first", "total"), cloneSource("second", "score")];
+
+	assert(ruleCountsOf(sources, enabledDuplicateConfig()) == ["duplicate_code_check": size_t(2)]);
 }
 
 version (unittest)

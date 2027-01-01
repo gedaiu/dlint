@@ -122,6 +122,63 @@ EXPECTED="::warning file=./nested/singleissue.d,line=1,endLine=1,col=5,endColumn
 diff <(echo "$EXPECTED") <(cd "$PROJECT_DIR/project/source" && dlint -f github)
 grep -F "nested/singleissue.d(1:5)" <(cd "$PROJECT_DIR/project/source" && dlint)
 
+# check that piped output, which other programs read, has no rule summary table
+section "Test piped output has no rule summary"
+status=0
+(cd "$PROJECT_DIR/project/source" && dlint > "$PROJECT_DIR/output.txt") || status=$?
+if [ "$status" -ne 1 ]; then
+	echo "piped dlint exited with code $status instead of 1"
+	false
+fi
+grep -F "Variable name 'NonMatchingName'" "$PROJECT_DIR/output.txt"
+if grep -E "^Rule +Warnings" "$PROJECT_DIR/output.txt"; then
+	echo "dlint printed a rule summary into a pipe"
+	false
+fi
+
+# Windows has no pseudo terminals for python to open
+if [ "${RUNNER_OS:-}" != "Windows" ]; then
+	# runs dlint in a pseudo terminal that gets no input, keeps its exit status and gives up after a minute
+	function terminal_dlint {
+		python3 -c 'import os, pty, signal, sys
+signal.alarm(60)
+sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))' "$DLINT_DIR/bin/dlint" "$@" < /dev/null | tr -d '\r'
+	}
+
+	# check that the formats other programs read have no rule summary, even in a terminal
+	for FORMAT in "-f github" "-S"; do
+		section "Test dlint $FORMAT in a terminal has no rule summary"
+		status=0
+		(cd "$PROJECT_DIR/project/source" && terminal_dlint $FORMAT > "$PROJECT_DIR/output.txt") || status=$?
+		if [ "$status" -ne 1 ]; then
+			echo "dlint $FORMAT exited with code $status instead of 1"
+			false
+		fi
+		grep -F "Variable name 'NonMatchingName'" "$PROJECT_DIR/output.txt"
+		if grep -E "^Rule +Warnings" "$PROJECT_DIR/output.txt"; then
+			echo "dlint $FORMAT printed a rule summary"
+			false
+		fi
+	done
+
+	# check that a terminal run ends with the warning counts per rule
+	section "Test bare dlint in a terminal ends with a rule summary"
+	status=0
+	(cd "$PROJECT_DIR/project/source" && terminal_dlint > "$PROJECT_DIR/output.txt") || status=$?
+	if [ "$status" -ne 1 ]; then
+		echo "dlint in a terminal exited with code $status instead of 1"
+		false
+	fi
+	SUMMARY="Rule         Warnings
+style_check         1
+---------------------
+Total               1"
+	if ! diff <(echo "$SUMMARY") <(tail -n 4 "$PROJECT_DIR/output.txt"); then
+		echo "dlint did not end its terminal output with the rule summary"
+		false
+	fi
+fi
+
 # check that `dlint --convertConfig` needs a dscanner.ini and never overwrites a dlint.yaml
 section "Test convertConfig refuses a missing dscanner.ini and an existing dlint.yaml"
 mkdir "$PROJECT_DIR/empty"

@@ -164,7 +164,7 @@ string[] expandArgs(string[] args)
 	import std.algorithm.iteration : filter, map;
 	import std.array : array;
 	import std.algorithm.searching : endsWith, canFind;
-	import std.path : dirSeparator;
+	import std.path : baseName, dirSeparator;
 
 	import std.exception : ifThrown;
 
@@ -177,7 +177,10 @@ string[] expandArgs(string[] args)
 	bool isSourceFile(string path)
 	{
 		const hasSourceExtension = path.endsWith(".d", ".di");
-		return isFileSafe(path) && hasSourceExtension && !path.canFind(dirSeparator ~ '.');
+		// The trial test runner writes its generated main module to trial_root.d.
+		const isIgnored = path.canFind(dirSeparator ~ '.') || path.baseName == "trial_root.d";
+
+		return isFileSafe(path) && hasSourceExtension && !isIgnored;
 	}
 
 	import std.array : appender;
@@ -211,6 +214,26 @@ string[] expandArgs(string[] args)
 	}
 
 	return pathsFound.data;
+}
+
+unittest
+{
+	import std.file : mkdirRecurse, rmdirRecurse, tempDir, write;
+	import std.path : buildPath;
+	import std.uuid : randomUUID;
+
+	const folder = buildPath(tempDir, "dlint-" ~ randomUUID.toString);
+	const nested = buildPath(folder, "nested");
+	const source = buildPath(folder, "app.d");
+
+	mkdirRecurse(nested);
+	scope(exit) rmdirRecurse(folder);
+
+	write(source, "");
+	write(buildPath(folder, "trial_root.d"), "");
+	write(buildPath(nested, "trial_root.d"), "");
+
+	assert(expandArgs(["dlint", folder]) == [source]);
 }
 
 package bool isSubpathOf(in string potentialSubPath, in string base)

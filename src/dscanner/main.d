@@ -27,6 +27,7 @@ import dscanner.etags;
 import dscanner.astprinter;
 import dscanner.imports;
 import dscanner.outliner;
+import dscanner.rule_summary : printRuleSummary;
 import dscanner.symbol_finder;
 import dscanner.analysis.run;
 import dscanner.analysis.config;
@@ -479,7 +480,11 @@ private int runCommand(CommandLineOptions options, string[] args, string[] expan
 
 		if (!options.report)
 		{
-			return analyze(AnalysisInputs(expandedArgs, config), options.errorFormat) ? 1 : 0;
+			size_t[string] ruleCounts;
+			const hasProblems = analyze(AnalysisInputs(expandedArgs, config), options.errorFormat, ruleCounts);
+			printRuleSummary(stdout, options.errorFormat, ruleCounts);
+
+			return hasProblems ? 1 : 0;
 		}
 
 		switch (options.reportFormat)
@@ -588,6 +593,7 @@ void printHelp(string programName)
 Lint every D file under the current folder, using the dlint.yaml from the
 current folder or one of its parents:
     %1$s
+In a terminal, the run ends with the number of warnings per check.
 
 Human-readable output:
     %1$s lint <options> <files...>
