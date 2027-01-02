@@ -180,7 +180,7 @@ int subtract(int first, int second)
 
 ///
 unittest
-// warning: This documented unittest tests `add` but follows `subtract`, so the docs show it as an example of `subtract`; move it below `add`.
+// warning: This documented unittest tests `add` but follows `subtract`, so the docs do not show it as an example of `add`; move it below `add`.
 {
 	assert(add(1, 2) == 3);
 }

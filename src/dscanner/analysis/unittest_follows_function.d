@@ -13,7 +13,7 @@ import std.range.primitives : empty;
 import std.string : fromStringz, strip, toLower;
 
 private enum string MISPLACED = "This documented unittest tests `%1$s` but follows `%2$s`, "
-	~ "so the docs show it as an example of `%2$s`; move it below `%1$s`.";
+	~ "so the docs do not show it as an example of `%1$s`; move it below `%1$s`.";
 
 private enum string ORPHANED = "This documented unittest tests `%1$s` but follows no declaration, "
 	~ "so the docs do not show it as an example of `%1$s`; move it below `%1$s`.";
@@ -58,6 +58,9 @@ private struct ScopeWalker(AST)
 
 	Appender!(Finding[]) found;
 
+	/// How many aggregates and templates surround the current scope
+	size_t nesting;
+
 	/// Checks the unittests of a module, aggregate or template, where `aggregateName` names an aggregate
 	void checkScope(AST.Dsymbols* members, string aggregateName)
 	{
@@ -80,6 +83,10 @@ private struct ScopeWalker(AST)
 
 	void checkNestedScope(AST.Dsymbol declaration)
 	{
+		nesting++;
+		scope (exit)
+			nesting--;
+
 		if (auto aggregate = declaration.isAggregateDeclaration())
 		{
 			checkScope(aggregate.members, Declarations!AST.nameOf(aggregate));
@@ -94,7 +101,10 @@ private struct ScopeWalker(AST)
 
 	void checkUnitTest(AST.UnitTestDeclaration unitTest, ScopeContext!AST context)
 	{
-		if (unitTest.comment() is null || context.isFollowingUnknown)
+		// ddoc shows a unittest above every declaration of a module as the example of the module
+		const isModuleExample = nesting == 0 && context.preceding.empty;
+
+		if (unitTest.comment() is null || isModuleExample || context.isFollowingUnknown)
 		{
 			return;
 		}
@@ -787,7 +797,7 @@ unittest
 		MISPLACED.format("first", "count"), MISPLACED.format("Counter", "stop")), followsFunction());
 }
 
-/// A unittest above every declaration that tests a later one is reported
+/// A unittest above every declaration of a module is the example of the module
 unittest
 {
 	assertAnalyzerWarnings(q{
@@ -796,26 +806,28 @@ unittest
 		import std.stdio;
 
 		///
-		unittest /+
-		^^^^^^^^ [warn]: %1$s +/
-		{
-			add();
-		}
+		unittest { add(); }
 
+		void add() {}
+	}c, followsFunction());
+}
+
+/// A unittest above every member of a struct is left out of the docs
+unittest
+{
+	assertAnalyzerWarnings(q{
 		struct Counter
 		{
 			///
 			unittest /+
-			^^^^^^^^ [warn]: %2$s +/
+			^^^^^^^^ [warn]: %1$s +/
 			{
 				reset();
 			}
 
 			void reset() {}
 		}
-
-		void add() {}
-	}c.format(ORPHANED.format("add"), ORPHANED.format("reset")), followsFunction());
+	}c.format(ORPHANED.format("reset")), followsFunction());
 }
 
 /// Attribute blocks that are not conditions have no else block to read
