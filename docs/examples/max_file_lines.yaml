@@ -1,0 +1,4 @@
+checks:
+  max_file_lines:
+    enabled: true
+    max: 5

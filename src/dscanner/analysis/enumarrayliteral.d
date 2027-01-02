@@ -6,7 +6,7 @@
 module dscanner.analysis.enumarrayliteral;
 
 import dscanner.analysis.base;
-import dscanner.analysis.source_range : balancedEnd;
+import dscanner.analysis.source_range : balancedEnd, tokensFrom;
 
 /// Reports array literals that allocate when used as enum constants.
 extern (C++) final class EnumArrayVisitor(AST) : BaseAnalyzerDmd
@@ -36,6 +36,7 @@ extern (C++) final class EnumArrayVisitor(AST) : BaseAnalyzerDmd
 	override void visit(AST.VarDeclaration vd)
     {
 		import dmd.astenums : STC, InitKind;
+		import dmd.tokens : TOK;
 
 		if (vd.type || vd._init.kind != InitKind.array || !(vd.storage_class & STC.manifest))
 		{
@@ -43,20 +44,22 @@ extern (C++) final class EnumArrayVisitor(AST) : BaseAnalyzerDmd
 		}
 
 		auto fileOffset = vd.loc.fileOffset - 5;
-		AutoFix[] fixes;
+		auto initializer = vd._init;
+		const start = initializer.loc.fileOffset;
+		size_t[2] range = [start, balancedEnd(source, start, start)];
 
 		const isEnumKeyword = source[fileOffset .. fileOffset + 4] == "enum";
+		// replacing `enum` would also retype the later names of `enum a = [1], b = 2;`
+		const startsList = tokensFrom(source, range[1]).front.value == TOK.comma;
+		AutoFix[] fixes;
 
-		if (isEnumKeyword && isStaticallyInitializable(vd._init.isArrayInitializer))
+		if (isEnumKeyword && !startsList && isStaticallyInitializable(vd._init.isArrayInitializer))
 		{
 			// a D array can not be a static member with C++ linkage
 			const storage = hasForeignLinkage ? "extern (D) static immutable" : "static immutable";
 			fixes = [AutoFix.replacement(fileOffset, fileOffset + 4, storage, "Replace enum with static immutable")];
 		}
 
-		auto initializer = vd._init;
-		const start = initializer.loc.fileOffset;
-		size_t[2] range = [start, balancedEnd(source, start, start)];
 		string message = "This enum may lead to unnecessary allocation at run-time. Use 'static immutable "
 							~ vd.ident.toString().idup() ~ " = [ ...' instead.";
 		addErrorMessage(range, KEY, message, fixes);
@@ -169,4 +172,25 @@ unittest
 	}c, sac);
 
 	stderr.writeln("Unittest for EnumArrayLiteralCheck passed.");
+}
+
+unittest
+{
+	import dscanner.analysis.config : Check, disabledConfig, StaticAnalysisConfig;
+	import dscanner.analysis.helpers : withSingleFixesApplied;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.enum_array_literal_check = Check.enabled;
+
+	// the fix replaces `enum` for the whole list, so it would retype names it was never offered for
+	enum lists = q{
+		void test()
+		{
+			enum first = [1], second = 2;
+			enum third = [1] /* a comma, in a comment */ , fourth = [2];
+		}
+		enum fifth = [1], sixth = ["key": 1];
+	};
+
+	assert(withSingleFixesApplied(lists, sac) == lists);
 }

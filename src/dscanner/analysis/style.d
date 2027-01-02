@@ -365,3 +365,26 @@ unittest
 
 	stderr.writeln("Unittest for StyleChecker passed.");
 }
+
+unittest
+{
+	import dscanner.analysis.config : StaticAnalysisConfig, Check, disabledConfig;
+	import dscanner.analysis.helpers : assertAnalyzerWarningsDMD;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.style_check = Check.enabled;
+
+	assertAnalyzerWarningsDMD(q{
+		void wellNamedList()
+		{
+			int first, second;
+		}
+
+		void badlyNamedList()
+		{
+			int First, Second; /+
+			    ^^^^^ [warn]: Variable name 'First' does not match style guidelines.
+			           ^^^^^^ [warn]: Variable name 'Second' does not match style guidelines. +/
+		}
+	}c, sac);
+}

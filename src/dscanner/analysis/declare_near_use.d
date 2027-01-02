@@ -156,14 +156,6 @@ extern (C++) final class DeclareNearUseCheck(AST) : BaseAnalyzerDmd
 		}
 	}
 
-	override void visit(AST.CompoundDeclarationStatement declarators)
-	{
-		foreach (declarator; declarators.statements[])
-		{
-			declarator.accept(this);
-		}
-	}
-
 	override void visit(AST.VarDeclaration variable)
 	{
 		super.visit(variable);

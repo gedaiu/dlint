@@ -561,6 +561,21 @@ struct StaticAnalysisConfig
 	@YamlOption("max_asserts", "max")
 	int max_asserts = 10;
 
+	/// Flags files with more physical lines than `max_file_lines`; `skip_tests` leaves out unittest blocks.
+	@INI("Check for files with more lines than the limit, which are harder to navigate and tend to mix responsibilities")
+	string max_file_lines_check = Check.disabled;
+
+	/// Largest permitted number of lines in a file.
+	@INI("Maximum number of lines in a file, blank and comment lines included; with skip_tests, unittest blocks "
+		~ "and their doc comments are not counted")
+	@YamlOption("max_file_lines", "max")
+	int max_file_lines = 500;
+
+	/// Flags documented unittests that ddoc shows as an example of another declaration than the one they test.
+	@INI("Check for documented unittests that test another declaration than the one above them, "
+		~ "because the docs show a unittest as the example of the declaration above it")
+	string unittest_follows_function_check = Check.disabled;
+
 	/// Detects tests that depend on the clock or unseeded randomness.
 	@INI("Check for wall-clock time and unseeded randomness in unittest blocks")
 	string nondeterministic_tests_check = Check.disabled;

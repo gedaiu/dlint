@@ -65,21 +65,6 @@ extern (C++) final class VagueNamesCheck(AST) : BaseAnalyzerDmd
 		super.visit(variable);
 	}
 
-	override void visit(AST.CompoundDeclarationStatement declarators)
-	{
-		foreach (statement; declarators.statements[])
-		{
-			auto variable = statement.isExpStatement().exp.isDeclarationExp().declaration.isVarDeclaration();
-
-			if (variable !is null)
-			{
-				NameDiagnostic(this).reportIfVague(variable.ident.toString(), variable.loc.fileOffset);
-			}
-		}
-
-		super.visit(declarators);
-	}
-
 	override void visit(AST.IfStatement conditional)
 	{
 		if (conditional.param !is null && conditional.param.ident !is null)
@@ -343,6 +328,14 @@ unittest
 			    count,
 			    temp; /+
 			    ^^^^ [warn]: Name `temp` is vague; use a name that says what it holds. +/
+		}
+	}c, sac);
+
+	assertAnalyzerWarnings(q{
+		void test()
+		{
+			@optional Json data, info;
+			@(1) int temp, thing;
 		}
 	}c, sac);
 

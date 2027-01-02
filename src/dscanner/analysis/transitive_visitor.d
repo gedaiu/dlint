@@ -14,7 +14,7 @@ extern (C++) abstract class AttributedDeclaratorVisitor : SemanticTimeTransitive
 	}
 }
 
-/// DMD's traversal of a declarator list, without its assertion that no attribute wraps a declarator
+/// Visits every declarator through `accept`; DMD calls `visitVarDecl` for variables, which skips `visit` overrides
 extern (D) void acceptDeclarators(CompoundDeclarationStatement, Visitor)(CompoundDeclarationStatement compound,
 	Visitor visitor)
 {
@@ -23,16 +23,7 @@ extern (D) void acceptDeclarators(CompoundDeclarationStatement, Visitor)(Compoun
 		auto expressionStatement = statement ? statement.isExpStatement() : null;
 		auto declarationExp = expressionStatement ? expressionStatement.exp.isDeclarationExp() : null;
 
-		if (declarationExp is null)
-		{
-			continue;
-		}
-
-		if (auto variable = declarationExp.declaration.isVarDeclaration())
-		{
-			visitor.visitVarDecl(variable);
-		}
-		else
+		if (declarationExp !is null)
 		{
 			declarationExp.declaration.accept(visitor);
 		}

@@ -55,6 +55,7 @@ import dscanner.analysis.test_imports_subject : TestImportsSubjectCheck;
 import dscanner.analysis.public_import_only_module : PublicImportOnlyModuleCheck;
 import dscanner.analysis.module_name_matches_file : ModuleNameMatchesFileCheck;
 import dscanner.analysis.max_asserts : MaxAssertsCheck;
+import dscanner.analysis.max_file_lines : MaxFileLinesCheck;
 import dscanner.analysis.test_conditionals : TestConditionalsCheck;
 import dscanner.analysis.test_loops : TestLoopsCheck;
 import dscanner.analysis.test_name_should : TestNameShouldCheck;
@@ -66,6 +67,7 @@ import dscanner.analysis.parameter_clump : ParameterClumpCheck;
 import dscanner.analysis.feature_envy : FeatureEnvyCheck;
 import dscanner.analysis.unused_imports : UnusedImportsCheck;
 import dscanner.analysis.unittest_string_name : UnittestStringNameCheck;
+import dscanner.analysis.unittest_follows_function : UnittestFollowsFunctionCheck;
 import dscanner.analysis.hybrid_class : HybridClassCheck;
 import dscanner.analysis.hidden_concept : HiddenConceptCheck;
 import dscanner.analysis.commented_code : CommentedCodeCheck;
@@ -413,7 +415,10 @@ private struct AnalyzerSelection
 				config.clone_ignore_literals ? CloneLiterals.ignore : CloneLiterals.compare,
 				cloneCollector),
 			configured!UnittestStringNameCheck(),
+			create!UnittestFollowsFunctionCheck(),
 			create!MaxAssertsCheck(config.max_asserts),
+			create!MaxFileLinesCheck(config.max_file_lines_check == Check.skipTests
+				? TestCode.skip : TestCode.analyse, config.max_file_lines),
 			create!TestConditionalsCheck(),
 			create!TestLoopsCheck(),
 			create!TestNameShouldCheck(),

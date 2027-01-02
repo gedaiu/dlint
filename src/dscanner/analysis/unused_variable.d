@@ -424,3 +424,55 @@ extern (C++) final class UnusedVariableCheck(AST) : BaseAnalyzerDmd
 		}
 	}c, sac);
 }
+
+unittest
+{
+	import dscanner.analysis.config : StaticAnalysisConfig, Check, disabledConfig;
+	import dscanner.analysis.helpers : assertAnalyzerWarningsDMD;
+
+	StaticAnalysisConfig sac = disabledConfig();
+	sac.unused_variable_check = Check.enabled;
+
+	assertAnalyzerWarningsDMD(q{
+		void bothUsed()
+		{
+			int first, second;
+			first = second;
+		}
+
+		void usedByLaterDeclarator()
+		{
+			int first = 1, second = first;
+			second = 2;
+		}
+	}c, sac);
+
+	assertAnalyzerWarningsDMD(q{
+		void secondUnused()
+		{
+			int first, second; /+
+			           ^^^^^^ [warn]: Variable second is never used. +/
+			first = 1;
+		}
+
+		void firstUnused()
+		{
+			int first, second; /+
+			    ^^^^^ [warn]: Variable first is never used. +/
+			second = 1;
+		}
+
+		void laterDeclaratorUnused()
+		{
+			int first = 1, second = first; /+
+			               ^^^^^^ [warn]: Variable second is never used. +/
+		}
+
+		void bothUnused()
+		{
+			int first, second; /+
+			    ^^^^^ [warn]: Variable first is never used.
+			           ^^^^^^ [warn]: Variable second is never used. +/
+		}
+	}c, sac);
+}

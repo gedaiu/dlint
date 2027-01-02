@@ -11,6 +11,7 @@ This file is generated with `dlint --configReference README.md`. Every example i
 | [`else_if_chain`](#else_if_chain) | If/else if chains whose every branch assigns the same target or returns | off |
 | [`enforce`](#enforce) | If statements that only throw, which could use enforce | off |
 | [`max_boolean_operators`](#max_boolean_operators) | Conditions with too many && and \|\| operators | off |
+| [`max_file_lines`](#max_file_lines) | Files with more lines than the limit, which are harder to navigate and tend to mix responsibilities | off |
 | [`member_chain`](#member_chain) | Long member access chains (Law of Demeter) | off |
 | [`nested_if`](#nested_if) | If statements nested inside other if statements | off |
 | [`nested_loop`](#nested_loop) | Loops nested inside other loops | off |
@@ -168,6 +169,47 @@ bool canShip(bool paid, bool packed, bool open, bool staffed)
 {
 	const ready = paid && packed;
 	return ready && open && staffed;
+}
+```
+
+## `max_file_lines`
+
+Check for files with more lines than the limit, which are harder to navigate and tend to mix responsibilities. Off by default.
+
+| Setting | Type | Default | Description |
+|---|---|---|---|
+| `max` | int | `500` | Maximum number of lines in a file, blank and comment lines included; with skip_tests, unittest blocks and their doc comments are not counted. |
+
+The example uses this configuration:
+
+```yaml
+checks:
+  max_file_lines:
+    enabled: true
+    max: 5
+```
+
+Reported:
+
+```d
+int add(int first, int second)
+{
+	return first + second;
+}
+
+int subtract(int first, int second)
+// warning: File has 9 lines; the maximum is 5.
+{
+	return first - second;
+}
+```
+
+Accepted:
+
+```d
+int add(int first, int second)
+{
+	return first + second;
 }
 ```
 

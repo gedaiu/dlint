@@ -249,6 +249,7 @@ Functions that branch, nest or chain more than a reader can follow.
 | [`else_if_chain`](docs/checks/complexity.md#else_if_chain) | If/else if chains whose every branch assigns the same target or returns | off |
 | [`enforce`](docs/checks/complexity.md#enforce) | If statements that only throw, which could use enforce | off |
 | [`max_boolean_operators`](docs/checks/complexity.md#max_boolean_operators) | Conditions with too many && and \|\| operators | off |
+| [`max_file_lines`](docs/checks/complexity.md#max_file_lines) | Files with more lines than the limit, which are harder to navigate and tend to mix responsibilities | off |
 | [`member_chain`](docs/checks/complexity.md#member_chain) | Long member access chains (Law of Demeter) | off |
 | [`nested_if`](docs/checks/complexity.md#nested_if) | If statements nested inside other if statements | off |
 | [`nested_loop`](docs/checks/complexity.md#nested_loop) | Loops nested inside other loops | off |
@@ -301,6 +302,7 @@ Doc comments on public declarations and the comments inside the code.
 | [`max_comment_lines`](docs/checks/documentation.md#max_comment_lines) | Comments longer than the limit set for their kind | off |
 | [`properly_documented_public_functions`](docs/checks/documentation.md#properly_documented_public_functions) | Public functions with missing or wrong Params, Returns or Throws docs | off |
 | [`undocumented_declaration`](docs/checks/documentation.md#undocumented_declaration) | Undocumented public declarations | on |
+| [`unittest_follows_function`](docs/checks/documentation.md#unittest_follows_function) | Documented unittests that test another declaration than the one above them, because the docs show a unittest as the example of the declaration above it | off |
 
 #### [Performance](docs/checks/performance.md)
 

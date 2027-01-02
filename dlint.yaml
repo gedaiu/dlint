@@ -96,6 +96,12 @@ checks:
     # Enums whose dispatch polymorphism_check ignores, such as library tags like Json.Type
     ignored_enums: [Json.Type, Bson.Type]
 
+  # Check for files with more lines than the limit
+  max_file_lines:
+    enabled: false
+    # Maximum number of lines in a file
+    max: 500
+
   # Check for long member access chains (Law of Demeter)
   member_chain:
     enabled: true
@@ -213,6 +219,10 @@ checks:
 
   # Check for unittest blocks with too many asserts
   max_asserts:
+    enabled: true
+
+  # Check for documented unittests that test another declaration than the one above them
+  unittest_follows_function:
     enabled: true
 
   # Check for wall-clock time and unseeded randomness in unittest blocks

@@ -58,7 +58,7 @@ immutable CheckCategory[] CATEGORIES = [
 	CheckCategory("complexity", "Complexity and control flow",
 		"Functions that branch, nest or chain more than a reader can follow.", [
 		"cyclomatic_complexity", "early_return", "else_if_chain", "enforce", "max_boolean_operators",
-		"member_chain", "nested_if", "nested_loop", "param_mutation", "polymorphism"
+		"max_file_lines", "member_chain", "nested_if", "nested_loop", "param_mutation", "polymorphism"
 	]),
 	CheckCategory("design", "Design and structure", "How modules, types and parameters are divided.", [
 		"cross_layer_import", "duplicate_code", "explicit_return_type", "feature_envy", "flag_params",
@@ -74,7 +74,8 @@ immutable CheckCategory[] CATEGORIES = [
 		"Doc comments on public declarations and the comments inside the code.", [
 		"closing_brace_comment", "commented_code", "has_public_example", "max_comment_lines",
 			"properly_documented_public_functions",
-		"undocumented_declaration"
+		"undocumented_declaration",
+		"unittest_follows_function"
 	]),
 	CheckCategory("performance", "Performance", "Hidden allocations and indirection in code that has to be fast.", [
 		"append_in_loop", "array_iteration", "enum_array_literal", "missing_nogc", "non_final_class",

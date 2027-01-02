@@ -12,6 +12,7 @@ This file is generated with `dlint --configReference README.md`. Every example i
 | [`max_comment_lines`](#max_comment_lines) | Comments longer than the limit set for their kind | off |
 | [`properly_documented_public_functions`](#properly_documented_public_functions) | Public functions with missing or wrong Params, Returns or Throws docs | off |
 | [`undocumented_declaration`](#undocumented_declaration) | Undocumented public declarations | on |
+| [`unittest_follows_function`](#unittest_follows_function) | Documented unittests that test another declaration than the one above them, because the docs show a unittest as the example of the declaration above it | off |
 
 ## `closing_brace_comment`
 
@@ -156,4 +157,53 @@ Accepted:
 ```d
 /// Maximum number of queued entries.
 int capacity;
+```
+
+## `unittest_follows_function`
+
+Check for documented unittests that test another declaration than the one above them, because the docs show a unittest as the example of the declaration above it. Off by default.
+
+Reported:
+
+```d
+/// Adds two numbers
+int add(int first, int second)
+{
+	return first + second;
+}
+
+/// Subtracts two numbers
+int subtract(int first, int second)
+{
+	return first - second;
+}
+
+///
+unittest
+// warning: This documented unittest tests `add` but follows `subtract`, so the docs show it as an example of `subtract`; move it below `add`.
+{
+	assert(add(1, 2) == 3);
+}
+```
+
+Accepted:
+
+```d
+/// Adds two numbers
+int add(int first, int second)
+{
+	return first + second;
+}
+
+///
+unittest
+{
+	assert(add(1, 2) == 3);
+}
+
+/// Subtracts two numbers
+int subtract(int first, int second)
+{
+	return first - second;
+}
 ```
