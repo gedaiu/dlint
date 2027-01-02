@@ -1,15 +1,22 @@
 module dscanner.analysis.unittest_follows_function;
 
+import dmd.dsymbol : DSYM;
 import dmd.id : Id;
 import dmd.tokens : TOK;
 import dscanner.analysis.base;
 import dscanner.analysis.source_range : balancedEnd, findToken, tokensFrom;
 import dscanner.analysis.transitive_visitor : AttributedDeclaratorVisitor;
-import std.algorithm.comparison : among;
-import std.algorithm.searching : canFind, find, startsWith;
-import std.array : array;
+import std.algorithm.searching : canFind, findAmong, startsWith;
+import std.array : Appender, appender;
 import std.format : format;
-import std.string : strip, toLower;
+import std.range.primitives : empty;
+import std.string : fromStringz, strip, toLower;
+
+private enum string MISPLACED = "This documented unittest tests `%1$s` but follows `%2$s`, "
+	~ "so the docs show it as an example of `%2$s`; move it below `%1$s`.";
+
+private enum string ORPHANED = "This documented unittest tests `%1$s` but follows no declaration, "
+	~ "so the docs do not show it as an example of `%1$s`; move it below `%1$s`.";
 
 /// Reports documented unittests that ddoc attaches to another declaration than the one they test.
 extern (C++) final class UnittestFollowsFunctionCheck(AST) : BaseAnalyzerDmd
@@ -18,10 +25,6 @@ extern (C++) final class UnittestFollowsFunctionCheck(AST) : BaseAnalyzerDmd
 	mixin AnalyzerInfo!"unittest_follows_function_check";
 
 	enum string KEY = "dscanner.style.unittest_follows_function";
-	enum string MISPLACED = "This documented unittest tests `%1$s` but follows `%2$s`, "
-		~ "so the docs show it as an example of `%2$s`; move it below `%1$s`.";
-	enum string ORPHANED = "This documented unittest tests `%1$s` but follows no declaration, "
-		~ "so the docs do not show it as an example of `%1$s`; move it below `%1$s`.";
 
 	extern (D) this(string fileName)
 	{
@@ -30,39 +33,56 @@ extern (C++) final class UnittestFollowsFunctionCheck(AST) : BaseAnalyzerDmd
 
 	override void visit(AST.Module mod)
 	{
-		checkScope(mod.members, null);
+		auto walker = ScopeWalker!AST(source);
+		walker.checkScope(mod.members, null);
+
+		foreach (finding; walker.found.data)
+		{
+			addErrorMessage(finding.keyword, KEY, finding.message);
+		}
 	}
+}
+
+/// A misplaced unittest, located by its keyword
+private struct Finding
+{
+	size_t[2] keyword;
+
+	string message;
+}
+
+/// Compares the documented unittests of every scope with the declarations they follow
+private struct ScopeWalker(AST)
+{
+	const(char)[] source;
+
+	Appender!(Finding[]) found;
 
 	/// Checks the unittests of a module, aggregate or template, where `aggregateName` names an aggregate
-	private extern (D) void checkScope(AST.Dsymbols* members, string aggregateName)
+	void checkScope(AST.Dsymbols* members, string aggregateName)
 	{
-		auto declarations = declarationsOf(members);
-		const declaredNames = callableNames(declarations);
+		auto declarations = Declarations!AST.of(members);
+		const declaredNames = Declarations!AST.callableNames(declarations);
 		AST.Dsymbol[] preceding;
 
 		foreach (declaration; declarations)
 		{
 			if (auto unitTest = declaration.isUnitTestDeclaration())
 			{
-				checkUnitTest(unitTest, ScopeContext(preceding, declaredNames, aggregateName));
+				checkUnitTest(unitTest, ScopeContext!AST(preceding, declaredNames, aggregateName));
 				continue;
 			}
 
-			if (!isDitto(declaration))
-			{
-				preceding = null;
-			}
-
-			preceding ~= declaration;
+			preceding = Declarations!AST.isDitto(declaration) ? preceding ~ declaration : [declaration];
 			checkNestedScope(declaration);
 		}
 	}
 
-	private extern (D) void checkNestedScope(AST.Dsymbol declaration)
+	void checkNestedScope(AST.Dsymbol declaration)
 	{
 		if (auto aggregate = declaration.isAggregateDeclaration())
 		{
-			checkScope(aggregate.members, nameOf(aggregate));
+			checkScope(aggregate.members, Declarations!AST.nameOf(aggregate));
 			return;
 		}
 
@@ -72,148 +92,163 @@ extern (C++) final class UnittestFollowsFunctionCheck(AST) : BaseAnalyzerDmd
 		}
 	}
 
-	private static struct ScopeContext
+	void checkUnitTest(AST.UnitTestDeclaration unitTest, ScopeContext!AST context)
 	{
-		AST.Dsymbol[] preceding;
-		const string[] declaredNames;
-		string aggregateName;
-	}
-
-	private extern (D) void checkUnitTest(AST.UnitTestDeclaration unitTest, ScopeContext context)
-	{
-		if (unitTest.comment() is null)
-		{
-			return;
-		}
-
-		string[] targets;
-
-		foreach (declaration; context.preceding)
-		{
-			targets ~= nameOf(declaration);
-		}
-
-		const isUnnamed = context.preceding.length && !targets[$ - 1].length;
-
-		if (isUnnamed || targets.canFind!isCalledByTheLanguage)
+		if (unitTest.comment() is null || context.isFollowingUnknown)
 		{
 			return;
 		}
 
 		const keyword = findToken(source, unitTest.loc.fileOffset, TOK.unittest_);
-		const used = usedNames(unitTest, keyword.end);
+		const used = UnittestBody!AST(unitTest, source).usedNames(keyword.end);
 
-		if (isTargetUsed(used, targets, context))
+		if (context.isTargetUsed(used))
 		{
 			return;
 		}
 
-		const others = used.find!(name => context.declaredNames.canFind(name));
+		const others = used.findAmong(context.declaredNames);
 
 		if (!others.length)
 		{
 			return;
 		}
 
+		const targets = context.targets;
 		const message = targets.length ? format!MISPLACED(others[0], targets[$ - 1]) : format!ORPHANED(others[0]);
-		addErrorMessage([keyword.start, keyword.end], KEY, message);
+		found.put(Finding([keyword.start, keyword.end], message));
+	}
+}
+
+/// What a unittest is compared with: the declarations it follows and the names its scope declares
+private struct ScopeContext(AST)
+{
+	/// The declaration above the unittest, with those before it that share its ddoc comment
+	AST.Dsymbol[] preceding;
+
+	const string[] declaredNames;
+
+	string aggregateName;
+
+	string[] targets()
+	{
+		auto names = appender!(string[])();
+
+		foreach (declaration; preceding)
+		{
+			names.put(Declarations!AST.nameOf(declaration));
+		}
+
+		return names.data;
 	}
 
-	private extern (D) bool isTargetUsed(const string[] used, const string[] targets, ScopeContext context)
+	/// Whether the unittest follows something it may test without naming it
+	bool isFollowingUnknown()
 	{
-		auto accepted = targets.dup;
+		const names = targets;
+		const isUnnamed = names.length && !names[$ - 1].length;
+		return isUnnamed || !names.findAmong(LANGUAGE_CALLED).empty;
+	}
 
-		foreach (declaration; context.preceding)
+	bool isTargetUsed(const string[] used)
+	{
+		auto accepted = appender!(string[])();
+		accepted.put(targets);
+
+		foreach (declaration; preceding)
 		{
-			accepted ~= memberNames(declaration);
+			accepted.put(Declarations!AST.memberNames(declaration));
 		}
 
 		if (targets.canFind("this"))
 		{
-			accepted ~= context.aggregateName;
+			accepted.put(aggregateName);
 		}
 
-		return used.canFind!(name => accepted.canFind(name));
+		return !used.findAmong(accepted.data).empty;
 	}
+}
 
-	/// Identifiers of the unittest body in order, without those that only name one of its own declarations
-	private extern (D) string[] usedNames(AST.UnitTestDeclaration unitTest, size_t keywordEnd)
-	{
-		scope locals = new LocalNames!AST();
+/// Members that run without their name being written
+private static immutable LANGUAGE_CALLED = ["opUnary", "opBinary", "opBinaryRight", "opEquals", "opCmp",
+	"opCall", "opCast", "opAssign", "opOpAssign", "opIndex", "opSlice", "opIndexUnary", "opIndexAssign",
+	"opIndexOpAssign", "opSliceUnary", "opSliceAssign", "opSliceOpAssign", "opDollar", "opDispatch", "opApply",
+	"opApplyReverse", "toString", "toHash"];
 
-		if (unitTest.fbody !is null)
-		{
-			unitTest.fbody.accept(locals);
-		}
-
-		const opening = findToken(source, keywordEnd, TOK.leftCurly).start;
-		const end = balancedEnd(source, opening, opening);
-		string[] names;
-		TOK previous;
-
-		foreach (token; tokensFrom(source, opening))
-		{
-			if (token.start >= end)
-			{
-				break;
-			}
-
-			const isMember = previous == TOK.dot;
-			previous = token.value;
-
-			if (token.value != TOK.identifier)
-			{
-				continue;
-			}
-
-			const name = source[token.start .. token.end].idup;
-
-			if (isMember || !locals.names.canFind(name))
-			{
-				names ~= name;
-			}
-		}
-
-		return names;
-	}
-
+/// Reads the declarations of a scope
+private struct Declarations(AST)
+{
 	/// The declarations of a scope in source order, with attribute and condition blocks opened
-	private extern (D) static AST.Dsymbol[] declarationsOf(AST.Dsymbols* members)
+	static AST.Dsymbol[] of(AST.Dsymbols* members)
 	{
-		AST.Dsymbol[] declarations;
+		auto declarations = appender!(AST.Dsymbol[])();
 
 		if (members is null)
 		{
-			return declarations;
+			return declarations.data;
 		}
 
 		foreach (member; (*members)[])
 		{
-			if (auto attribute = member.isAttribDeclaration())
+			if (member.isImport() !is null)
 			{
-				declarations ~= declarationsOf(attribute.decl) ~ declarationsOf(elseDeclarations(attribute));
 				continue;
 			}
 
-			if (member.isImport() is null)
+			if (auto attribute = member.isAttribDeclaration())
 			{
-				declarations ~= member;
+				declarations.put(documented(attribute));
+				continue;
+			}
+
+			declarations.put(member);
+		}
+
+		return declarations.data;
+	}
+
+	/// The declarations of a block that reach the docs: of `version (unittest)` only its unittests do
+	static AST.Dsymbol[] documented(AST.AttribDeclaration attribute)
+	{
+		auto conditional = asConditional(attribute);
+
+		if (conditional is null)
+		{
+			return of(attribute.decl);
+		}
+
+		auto first = of(conditional.decl);
+		auto kept = isUnittestCondition(conditional) ? unitTestsOf(first) : first;
+		return kept ~ of(conditional.elsedecl);
+	}
+
+	static AST.Dsymbol[] unitTestsOf(AST.Dsymbol[] declarations)
+	{
+		auto unitTests = appender!(AST.Dsymbol[])();
+
+		foreach (declaration; declarations)
+		{
+			if (declaration.isUnitTestDeclaration())
+			{
+				unitTests.put(declaration);
 			}
 		}
 
-		return declarations;
+		return unitTests.data;
 	}
 
-	private extern (D) static AST.Dsymbols* elseDeclarations(AST.AttribDeclaration attribute)
+	static AST.ConditionalDeclaration asConditional(AST.AttribDeclaration attribute)
 	{
-		auto conditional = cast(AST.ConditionalDeclaration) attribute;
-		return conditional ? conditional.elsedecl : null;
+		const isConditional = attribute.dsym == DSYM.conditionalDeclaration || attribute.isStaticIfDeclaration();
+
+		// casting an extern (C++) class is unchecked, so the kind is tested first
+		return isConditional ? cast(AST.ConditionalDeclaration) attribute : null;
 	}
 
 	/// Names of the functions, aggregates and templates among `declarations`
-	private extern (D) static string[] callableNames(AST.Dsymbol[] declarations)
+	static string[] callableNames(AST.Dsymbol[] declarations)
 	{
-		string[] names;
+		auto names = appender!(string[])();
 
 		foreach (declaration; declarations)
 		{
@@ -223,15 +258,15 @@ extern (C++) final class UnittestFollowsFunctionCheck(AST) : BaseAnalyzerDmd
 
 			if (isCallable && name.length && name != "this")
 			{
-				names ~= name;
+				names.put(name);
 			}
 		}
 
-		return names;
+		return names.data;
 	}
 
 	/// The name ddoc shows for a declaration, or null when it has none
-	private extern (D) static string nameOf(AST.Dsymbol declaration)
+	static string nameOf(AST.Dsymbol declaration)
 	{
 		if (declaration.ident is null)
 		{
@@ -247,44 +282,68 @@ extern (C++) final class UnittestFollowsFunctionCheck(AST) : BaseAnalyzerDmd
 		return name.startsWith("__") ? null : name.idup;
 	}
 
-	private extern (D) static string[] memberNames(AST.Dsymbol declaration)
+	static string[] memberNames(AST.Dsymbol declaration)
 	{
-		AST.Dsymbols* members;
+		auto scoped = declaration.isScopeDsymbol();
+		auto names = appender!(string[])();
 
-		if (auto scoped = declaration.isScopeDsymbol())
+		foreach (member; of(scoped ? scoped.members : null))
 		{
-			members = scoped.members;
+			names.put(nameOf(member));
+			names.put(memberNames(member));
 		}
 
-		string[] names;
-
-		foreach (member; declarationsOf(members))
-		{
-			names ~= nameOf(member) ~ memberNames(member);
-		}
-
-		return names;
+		return names.data;
 	}
 
-	private extern (D) static bool isDitto(AST.Dsymbol declaration)
+	static bool isDitto(AST.Dsymbol declaration)
 	{
 		const comment = declaration.comment();
-		return comment !is null && comment[0 .. cStringLength(comment)].strip.toLower == "ditto";
+		const text = comment is null ? null : comment.fromStringz;
+		return text.strip.toLower == "ditto";
 	}
+}
 
-	private extern (D) static size_t cStringLength(const(char)* text)
+/// The source of a unittest block
+private struct UnittestBody(AST)
+{
+	AST.UnitTestDeclaration declaration;
+
+	const(char)[] source;
+
+	/// Identifiers of the body in order, without those that only name one of its own declarations
+	string[] usedNames(size_t keywordEnd)
 	{
-		import core.stdc.string : strlen;
+		scope locals = new LocalNames!AST();
 
-		return strlen(text);
-	}
+		if (declaration.fbody !is null)
+		{
+			declaration.fbody.accept(locals);
+		}
 
-	private extern (D) static bool isCalledByTheLanguage(string name)
-	{
-		return name.among("opUnary", "opBinary", "opBinaryRight", "opEquals", "opCmp", "opCall", "opCast",
-			"opAssign", "opOpAssign", "opIndex", "opSlice", "opIndexUnary", "opIndexAssign", "opIndexOpAssign",
-			"opSliceUnary", "opSliceAssign", "opSliceOpAssign", "opDollar", "opDispatch", "opApply",
-			"opApplyReverse", "toString", "toHash") != 0;
+		const opening = findToken(source, keywordEnd, TOK.leftCurly).start;
+		const end = balancedEnd(source, opening, opening);
+		auto names = appender!(string[])();
+		TOK previous;
+
+		foreach (token; tokensFrom(source, opening))
+		{
+			if (token.start >= end)
+			{
+				break;
+			}
+
+			const isMember = previous == TOK.dot;
+			previous = token.value;
+			const name = token.value == TOK.identifier ? source[token.start .. token.end].idup : null;
+
+			if (name.length && (isMember || !locals.names.canFind(name)))
+			{
+				names.put(name);
+			}
+		}
+
+		return names.data;
 	}
 }
 
@@ -295,12 +354,14 @@ private extern (C++) final class LocalNames(AST) : AttributedDeclaratorVisitor
 
 	string[] names;
 
-	private extern (D) void add(Named)(Named named)
+	extern (D) void add(Named)(Named named)
 	{
-		if (named !is null && named.ident !is null)
+		if (named is null || named.ident is null)
 		{
-			names ~= named.ident.toString().idup;
+			return;
 		}
+
+		names ~= named.ident.toString().idup;
 	}
 
 	override void visit(AST.DeclarationExp expression)
@@ -327,7 +388,7 @@ private extern (C++) final class LocalNames(AST) : AttributedDeclaratorVisitor
 		super.visit(declaration);
 	}
 
-	private extern (D) void addParameters(AST.FuncDeclaration declaration)
+	extern (D) void addParameters(AST.FuncDeclaration declaration)
 	{
 		auto type = declaration.type ? declaration.type.isTypeFunction() : null;
 
@@ -412,11 +473,6 @@ version (unittest)
 		return config;
 	}
 
-	private enum MISPLACED = "This documented unittest tests `%1$s` but follows `%2$s`, "
-		~ "so the docs show it as an example of `%2$s`; move it below `%1$s`.";
-
-	private enum ORPHANED = "This documented unittest tests `%1$s` but follows no declaration, "
-		~ "so the docs do not show it as an example of `%1$s`; move it below `%1$s`.";
 }
 
 /// Undocumented unittests never reach the docs and are accepted anywhere
@@ -762,7 +818,7 @@ unittest
 	}c.format(ORPHANED.format("add"), ORPHANED.format("reset")), followsFunction());
 }
 
-/// A deprecated alias, which the parser stores as an empty member, is passed over
+/// Attribute blocks that are not conditions have no else block to read
 unittest
 {
 	assertAnalyzerWarnings(q{
@@ -770,6 +826,51 @@ unittest
 		{
 			size_t start;
 			deprecated("Use start") alias line = start;
+			deprecated alias offset = start;
+			align(8) int aligned;
+			extern (C) int linked;
+			@("named") int named;
+			pragma(inline, true) void run() {}
 		}
 	}c, followsFunction());
+}
+
+/// Helpers declared in `version (unittest)` are left out of the docs, so they are no target and no use
+unittest
+{
+	assertAnalyzerWarnings(q{
+		void add() {}
+
+		version (unittest)
+		{
+			private void helper() {}
+		}
+
+		///
+		unittest { add(); }
+
+		version (unittest) void other() {}
+
+		///
+		unittest { add(); }
+	}c, followsFunction());
+
+	assertAnalyzerWarnings(q{
+		version (unittest)
+		{
+			void helper() {}
+		}
+		else
+		{
+			void add() {}
+		}
+		void sub() {}
+		///
+		unittest /+
+		^^^^^^^^ [warn]: %s +/
+		{
+			helper();
+			add();
+		}
+	}c.format(MISPLACED.format("add", "sub")), followsFunction());
 }

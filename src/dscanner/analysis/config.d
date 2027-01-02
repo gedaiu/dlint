@@ -562,7 +562,8 @@ struct StaticAnalysisConfig
 	int max_asserts = 10;
 
 	/// Flags files with more physical lines than `max_file_lines`; `skip_tests` leaves out unittest blocks.
-	@INI("Check for files with more lines than the limit, which are harder to navigate and tend to mix responsibilities")
+	@INI("Check for files with more lines than the limit, which are harder to navigate "
+		~ "and tend to mix responsibilities")
 	string max_file_lines_check = Check.disabled;
 
 	/// Largest permitted number of lines in a file.

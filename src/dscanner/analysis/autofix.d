@@ -126,6 +126,45 @@ const(AutoFix.CodeReplacement)[][] withoutOverlaps(const(AutoFix.CodeReplacement
 	return kept.fixes.data;
 }
 
+/// An edit inside a range that an earlier fix moves away is dropped
+unittest
+{
+	const move = [AutoFix.CodeReplacement([4, 9], ""), AutoFix.CodeReplacement([13, 13], "gone\n")];
+	const editInsideMovedText = [AutoFix.CodeReplacement([6, 6], "{")];
+
+	assert(withoutOverlaps([move, editInsideMovedText]) == [move]);
+}
+
+/// A fix with one overlapping replacement is dropped together with its other replacements
+unittest
+{
+	const edit = [AutoFix.CodeReplacement([6, 8], "xx")];
+	const move = [AutoFix.CodeReplacement([4, 9], ""), AutoFix.CodeReplacement([13, 13], "gone\n")];
+
+	assert(withoutOverlaps([edit, move]) == [edit]);
+}
+
+/// Two fixes that replace the same range keep only the first
+unittest
+{
+	const first = [AutoFix.CodeReplacement([4, 9], "one")];
+	const second = [AutoFix.CodeReplacement([4, 9], "two")];
+
+	assert(withoutOverlaps([first, second]) == [first]);
+}
+
+/// Fixes that only meet at a boundary are all kept
+unittest
+{
+	const removal = [AutoFix.CodeReplacement([4, 9], "")];
+	const insertionAtStart = [AutoFix.CodeReplacement([4, 4], "moved\n")];
+	const insertionAtEnd = [AutoFix.CodeReplacement([9, 9], "after\n")];
+	const sameInsertionPoint = [AutoFix.CodeReplacement([9, 9], "again\n")];
+	auto fixes = [removal, insertionAtStart, insertionAtEnd, sameInsertionPoint];
+
+	assert(withoutOverlaps(fixes) == fixes);
+}
+
 private struct KeptFixes
 {
 	import std.array : Appender;
@@ -356,43 +395,4 @@ unittest
 	const removal = AutoFix.CodeReplacement([4, 9], "");
 	auto result = cast(string) applyReplacements(cast(const(ubyte)[]) "one\ngone\ntwo\n", [removal, insertion]);
 	assert(result == "one\nmoved\ntwo\n", result);
-}
-
-/// An edit inside a range that an earlier fix moves away is dropped
-unittest
-{
-	const move = [AutoFix.CodeReplacement([4, 9], ""), AutoFix.CodeReplacement([13, 13], "gone\n")];
-	const editInsideMovedText = [AutoFix.CodeReplacement([6, 6], "{")];
-
-	assert(withoutOverlaps([move, editInsideMovedText]) == [move]);
-}
-
-/// A fix with one overlapping replacement is dropped together with its other replacements
-unittest
-{
-	const edit = [AutoFix.CodeReplacement([6, 8], "xx")];
-	const move = [AutoFix.CodeReplacement([4, 9], ""), AutoFix.CodeReplacement([13, 13], "gone\n")];
-
-	assert(withoutOverlaps([edit, move]) == [edit]);
-}
-
-/// Two fixes that replace the same range keep only the first
-unittest
-{
-	const first = [AutoFix.CodeReplacement([4, 9], "one")];
-	const second = [AutoFix.CodeReplacement([4, 9], "two")];
-
-	assert(withoutOverlaps([first, second]) == [first]);
-}
-
-/// Fixes that only meet at a boundary are all kept
-unittest
-{
-	const removal = [AutoFix.CodeReplacement([4, 9], "")];
-	const insertionAtStart = [AutoFix.CodeReplacement([4, 4], "moved\n")];
-	const insertionAtEnd = [AutoFix.CodeReplacement([9, 9], "after\n")];
-	const sameInsertionPoint = [AutoFix.CodeReplacement([9, 9], "again\n")];
-	auto fixes = [removal, insertionAtStart, insertionAtEnd, sameInsertionPoint];
-
-	assert(withoutOverlaps(fixes) == fixes);
 }

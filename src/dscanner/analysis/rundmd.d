@@ -196,6 +196,29 @@ Module parseDmdModule(string fileName, string sourceCode)
 	return dmdModule.module_;
 }
 
+/// a check that lexes the file again reads non ASCII identifiers once a module is parsed
+unittest
+{
+	import dmd.globals : global;
+	import dscanner.analysis.config : Check, disabledConfig, StaticAnalysisConfig;
+	import std.file : remove, write;
+
+	global.compileEnv.cCharLookupTable = typeof(global.compileEnv.cCharLookupTable).init;
+	global.compileEnv.dCharLookupTable = typeof(global.compileEnv.dCharLookupTable).init;
+
+	enum fileName = "unicode_identifier_test.d";
+	enum code = "int \u00e9t\u00e9 = 1;\nint été = 2;\n";
+	write(fileName, code);
+	scope (exit)
+		remove(fileName);
+
+	StaticAnalysisConfig config = disabledConfig();
+	config.long_line_check = Check.enabled;
+
+	auto parsed = parseDmdModule(fileName, code);
+	assert(analyzeDmd(fileName, parsed, "unicode_identifier_test", config)[].empty);
+}
+
 /// True after a parse that failed: its errors are printed and the checks must not walk the incomplete tree
 bool hasParseErrors()
 {
@@ -244,29 +267,6 @@ private struct DmdInitialization
 		global.compileEnv.cCharLookupTable = IdentifierCharLookup.forTable(IdentifierTable.LR);
 		global.compileEnv.dCharLookupTable = IdentifierCharLookup.forTable(IdentifierTable.LR);
 	}
-}
-
-/// a check that lexes the file again reads non ASCII identifiers once a module is parsed
-unittest
-{
-	import dmd.globals : global;
-	import dscanner.analysis.config : Check, disabledConfig, StaticAnalysisConfig;
-	import std.file : remove, write;
-
-	global.compileEnv.cCharLookupTable = typeof(global.compileEnv.cCharLookupTable).init;
-	global.compileEnv.dCharLookupTable = typeof(global.compileEnv.dCharLookupTable).init;
-
-	enum fileName = "unicode_identifier_test.d";
-	enum code = "int \u00e9t\u00e9 = 1;\nint été = 2;\n";
-	write(fileName, code);
-	scope (exit)
-		remove(fileName);
-
-	StaticAnalysisConfig config = disabledConfig();
-	config.long_line_check = Check.enabled;
-
-	auto parsed = parseDmdModule(fileName, code);
-	assert(analyzeDmd(fileName, parsed, "unicode_identifier_test", config)[].empty);
 }
 
 /// Runs the configured DMD visitors on a parsed module.

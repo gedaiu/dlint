@@ -146,6 +146,33 @@ struct CheckExample
 	}
 }
 
+/// The settings that every check has are explained once in README.md and not under each check
+unittest
+{
+	const section = CheckExample().section(CheckReference.checkNamed("max_asserts"));
+
+	assert(!section.canFind("`skip_tests`"), section);
+	assert(section.canFind("| `max` | int |"), section);
+}
+
+/// A check without settings of its own has no settings table
+unittest
+{
+	const section = CheckExample().section(CheckReference.checkNamed("forwarding_class"));
+
+	assert(!section.canFind("| Setting |"), section);
+}
+
+/// An example with Windows line endings is documented with Unix ones
+unittest
+{
+	auto example = CheckExample(null, "int x;\r\nint y;\r\n", "int first;\r\nint second;\r\n", "a: 1\r\nb: 2\r\n");
+	const section = example.section(CheckReference.checkNamed("vague_names"));
+
+	assert(!section.canFind('\r'));
+	assert(section.canFind("int first;\nint second;"));
+}
+
 private template exampleFile(string name)
 {
 	static if (__traits(compiles, import(name)))
@@ -204,6 +231,19 @@ string categoryPage(const CheckCategory category)
 		CheckReference.checkIndex(category, ""),
 		sections.join("\n\n"),
 	].join("\n\n") ~ "\n";
+}
+
+/// The design page starts with an index that links to the sections of the same page
+unittest
+{
+	import std.algorithm : find;
+
+	const row = "| [`forwarding_class`](#forwarding_class) "
+		~ "| Final classes that only forward every call to a single field |";
+
+	const design = CATEGORIES.find!(category => category.file == "design")[0];
+
+	assert(categoryPage(design).canFind(row));
 }
 
 private struct CheckReference
@@ -339,6 +379,29 @@ string readableExample(string flagged)
 	return lines.data.join("\n").strip;
 }
 
+/// A marker under `int x;` becomes a warning comment with the indentation of the code
+unittest
+{
+	const flagged = "void f()\n{\n\tint x; /+\n\t    ^ [warn]: Name `x` is vague. +/\n}\n";
+
+	assert(readableExample(flagged) == "void f()\n{\n\tint x;\n\t// warning: Name `x` is vague.\n}");
+}
+
+/// A trailing `// [warn]:` comment becomes a warning line under the code
+unittest
+{
+	assert(readableExample("void run()\n{\n\tif ((ready)) // [warn]: Redundant parenthesis.\n\t\tstart();\n}\n")
+		== "void run()\n{\n\tif ((ready))\n\t// warning: Redundant parenthesis.\n\t\tstart();\n}");
+}
+
+/// Two markers in one comment become two warning lines
+unittest
+{
+	const flagged = "int x, temp; /+\n    ^ [warn]: first\n       ^^^^ [warn]: second +/";
+
+	assert(readableExample(flagged) == "int x, temp;\n// warning: first\n// warning: second");
+}
+
 /// Reads a `.files` manifest with an `analysed: <path>` header and `--- <path>` companion file sections.
 ExampleFiles exampleFiles(string check, string description)
 {
@@ -372,6 +435,24 @@ ExampleFiles exampleFiles(string check, string description)
 	return files;
 }
 
+/// A description with one companion gives the analysed path and the contents of the companion
+unittest
+{
+	auto files = exampleFiles("demo", "analysed: tests/app.d\n--- source/app.d\nmodule app;\n");
+
+	assert(files.analysed == "tests/app.d");
+	assert(files.companions == ["source/app.d": "module app;\n"]);
+}
+
+/// A check without a description is analysed as `<check>_example.d` with no companions
+unittest
+{
+	auto files = exampleFiles("demo", null);
+
+	assert(files.analysed == "demo_example.d");
+	assert(files.companions.length == 0);
+}
+
 /// The example of the check with the given dlint.yaml name
 CheckExample exampleOf(string check)
 {
@@ -397,6 +478,23 @@ string withReference(string readme)
 	assert(start != -1 && end > start, "README.md needs the config-reference marker lines");
 
 	return readme[0 .. start + REFERENCE_START.length] ~ "\n" ~ configReference() ~ "\n" ~ readme[end .. $];
+}
+
+/// README.md holds the reference that the configuration generates
+unittest
+{
+	import std.file : readText;
+
+	import std.path : buildPath;
+
+	enum hint = " is out of date; run `dlint --configReference README.md`";
+	const readme = readText("README.md");
+
+	assert(readme == withReference(readme), "README.md" ~ hint);
+
+
+	const outdated = outdatedPages();
+	assert(!outdated.length, outdated.join(", ") ~ hint);
 }
 
 /// The part of README.md that documents the `format` block and links every check to the file of its group
@@ -441,23 +539,6 @@ unittest
 	assert(grouped.sort.equal(known.sort), "CATEGORIES must list every check exactly once");
 }
 
-/// The settings that every check has are explained once in README.md and not under each check
-unittest
-{
-	const section = CheckExample().section(CheckReference.checkNamed("max_asserts"));
-
-	assert(!section.canFind("`skip_tests`"), section);
-	assert(section.canFind("| `max` | int |"), section);
-}
-
-/// A check without settings of its own has no settings table
-unittest
-{
-	const section = CheckExample().section(CheckReference.checkNamed("forwarding_class"));
-
-	assert(!section.canFind("| Setting |"), section);
-}
-
 /// README.md lists forwarding_class with a short description and a link to its details
 unittest
 {
@@ -478,70 +559,6 @@ unittest
 		.array;
 
 	assert(!misworded.length, misworded.join(", "));
-}
-
-/// The design page starts with an index that links to the sections of the same page
-unittest
-{
-	import std.algorithm : find;
-
-	const row = "| [`forwarding_class`](#forwarding_class) "
-		~ "| Final classes that only forward every call to a single field |";
-
-	const design = CATEGORIES.find!(category => category.file == "design")[0];
-
-	assert(categoryPage(design).canFind(row));
-}
-
-/// A marker under `int x;` becomes a warning comment with the indentation of the code
-unittest
-{
-	const flagged = "void f()\n{\n\tint x; /+\n\t    ^ [warn]: Name `x` is vague. +/\n}\n";
-
-	assert(readableExample(flagged) == "void f()\n{\n\tint x;\n\t// warning: Name `x` is vague.\n}");
-}
-
-/// A trailing `// [warn]:` comment becomes a warning line under the code
-unittest
-{
-	assert(readableExample("void run()\n{\n\tif ((ready)) // [warn]: Redundant parenthesis.\n\t\tstart();\n}\n")
-		== "void run()\n{\n\tif ((ready))\n\t// warning: Redundant parenthesis.\n\t\tstart();\n}");
-}
-
-/// An example with Windows line endings is documented with Unix ones
-unittest
-{
-	auto example = CheckExample(null, "int x;\r\nint y;\r\n", "int first;\r\nint second;\r\n", "a: 1\r\nb: 2\r\n");
-	const section = example.section(CheckReference.checkNamed("vague_names"));
-
-	assert(!section.canFind('\r'));
-	assert(section.canFind("int first;\nint second;"));
-}
-
-/// A description with one companion gives the analysed path and the contents of the companion
-unittest
-{
-	auto files = exampleFiles("demo", "analysed: tests/app.d\n--- source/app.d\nmodule app;\n");
-
-	assert(files.analysed == "tests/app.d");
-	assert(files.companions == ["source/app.d": "module app;\n"]);
-}
-
-/// A check without a description is analysed as `<check>_example.d` with no companions
-unittest
-{
-	auto files = exampleFiles("demo", null);
-
-	assert(files.analysed == "demo_example.d");
-	assert(files.companions.length == 0);
-}
-
-/// Two markers in one comment become two warning lines
-unittest
-{
-	const flagged = "int x, temp; /+\n    ^ [warn]: first\n       ^^^^ [warn]: second +/";
-
-	assert(readableExample(flagged) == "int x, temp;\n// warning: first\n// warning: second");
 }
 
 /// Every check has a flagged and a fixed example
@@ -676,21 +693,4 @@ version (unittest)
 		checkCode("fixed", example.fixed);
 		return failures;
 	}
-}
-
-/// README.md holds the reference that the configuration generates
-unittest
-{
-	import std.file : readText;
-
-	import std.path : buildPath;
-
-	enum hint = " is out of date; run `dlint --configReference README.md`";
-	const readme = readText("README.md");
-
-	assert(readme == withReference(readme), "README.md" ~ hint);
-
-
-	const outdated = outdatedPages();
-	assert(!outdated.length, outdated.join(", ") ~ hint);
 }

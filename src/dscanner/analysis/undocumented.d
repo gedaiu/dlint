@@ -75,6 +75,14 @@ extern (C++) final class UndocumentedDeclarationCheck(AST) : BaseAnalyzerDmd
 
 	override void visit(AST.FuncLiteralDeclaration _) {}
 
+	static foreach (NodeType; AliasSeq!(
+		AST.InvariantDeclaration, AST.DtorDeclaration, AST.PostBlitDeclaration, AST.StaticCtorDeclaration,
+		AST.StaticDtorDeclaration, AST.SharedStaticCtorDeclaration, AST.SharedStaticDtorDeclaration))
+	{
+		/// These need no documentation themselves, and what their bodies declare is local
+		override void visit(NodeType _) {}
+	}
+
 	override void visit(AST.CtorDeclaration ctorDecl)
 	{
 		if (ctorDecl.comment() !is null)
@@ -358,4 +366,76 @@ unittest
 			return total;
 		}
 	}c, sac);
+}
+
+version (unittest)
+{
+	import dscanner.analysis.config : Check, disabledConfig, StaticAnalysisConfig;
+	import dscanner.analysis.helpers : assertAnalyzerWarnings = assertAnalyzerWarningsDMD;
+	import std.array : replace;
+
+	private StaticAnalysisConfig onlyUndocumented()
+	{
+		auto config = disabledConfig();
+		config.undocumented_declaration_check = Check.enabled;
+		return config;
+	}
+
+	/// A documented struct with the locals inside `body`, and a public field that is still undocumented
+	private string structWith(string body)
+	{
+		return q{
+			///
+			struct S
+			{
+				BODY
+				{
+					int i;
+					int a, b;
+					struct Local { int field; }
+				}
+
+				int missing; // [warn]: Public declaration 'missing' is undocumented.
+			}
+		}.replace("BODY", body);
+	}
+}
+
+/// Locals of an invariant are not public declarations
+unittest
+{
+	assertAnalyzerWarnings(structWith("invariant"), onlyUndocumented());
+	assertAnalyzerWarnings(structWith("invariant()"), onlyUndocumented());
+}
+
+/// Locals of a destructor and its contract are not public declarations
+unittest
+{
+	assertAnalyzerWarnings(structWith("~this()"), onlyUndocumented());
+	assertAnalyzerWarnings(structWith("~this() in { int c; } do"), onlyUndocumented());
+}
+
+/// Locals of a postblit are not public declarations
+unittest
+{
+	assertAnalyzerWarnings(structWith("this(this)"), onlyUndocumented());
+}
+
+/// Locals of static constructors and destructors are not public declarations
+unittest
+{
+	assertAnalyzerWarnings(structWith("static this()"), onlyUndocumented());
+	assertAnalyzerWarnings(structWith("static ~this()"), onlyUndocumented());
+	assertAnalyzerWarnings(structWith("shared static this()"), onlyUndocumented());
+	assertAnalyzerWarnings(structWith("shared static ~this()"), onlyUndocumented());
+}
+
+/// Locals of unittests, function literals and contracts are not public declarations
+unittest
+{
+	assertAnalyzerWarnings(structWith("unittest"), onlyUndocumented());
+	const literal = structWith("///\n auto f = ()").replace("int missing;", "; int missing;");
+	assertAnalyzerWarnings(literal, onlyUndocumented());
+	assertAnalyzerWarnings(structWith("///\n void f() in { int c; } out { int d; } do"), onlyUndocumented());
+	assertAnalyzerWarnings(structWith("///\n this(int x) in { int c; } out { int d; } do"), onlyUndocumented());
 }

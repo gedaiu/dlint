@@ -409,19 +409,19 @@ const(char)[] lineAbove(const(char)[] source, size_t lineStart)
 	return source[lineStartOf(source, end) .. end];
 }
 
-/// Offset of the line break before the line that starts at `lineStart`, where `\r\n` is one break
-size_t lineBreakBefore(const(char)[] source, size_t lineStart)
-{
-	const isPair = lineStart >= 2 && source[lineStart - 2 .. lineStart] == "\r\n";
-	return lineStart - (isPair ? 2 : 1);
-}
-
 /// The line above is the same text with Unix and Windows line endings
 unittest
 {
 	assert(lineAbove("one\ntwo\n", 4) == "one");
 	assert(lineAbove("one\r\ntwo\r\n", 5) == "one");
 	assert(lineAbove("\r\ntwo", 2) == "");
+}
+
+/// Offset of the line break before the line that starts at `lineStart`, where `\r\n` is one break
+size_t lineBreakBefore(const(char)[] source, size_t lineStart)
+{
+	const isPair = lineStart >= 2 && source[lineStart - 2 .. lineStart] == "\r\n";
+	return lineStart - (isPair ? 2 : 1);
 }
 
 /// Skips horizontal indentation without consuming a line break.

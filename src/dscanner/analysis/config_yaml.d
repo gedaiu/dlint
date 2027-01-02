@@ -291,6 +291,121 @@ StaticAnalysisConfig parseYamlConfig(string text, string fileName = "dlint.yaml"
 	return config;
 }
 
+/// A top-level key `rules` is rejected with its position
+unittest
+{
+	assert(failure("rules: {}") == "dlint.yaml(1:1): unknown key `rules`; expected `format` or `checks`");
+}
+
+/// A check named `stile` is rejected as unknown
+unittest
+{
+	assert(failure("checks:\n  stile:\n    enabled: true") == "dlint.yaml(2:3): unknown check `stile`");
+}
+
+/// A check block without `enabled` is rejected
+unittest
+{
+	assert(failure("checks:\n  style:\n    skip_tests: true")
+		== "dlint.yaml(2:3): the check `style` needs an `enabled` setting");
+}
+
+/// A check written as `style: enabled` is rejected because it is not a block
+unittest
+{
+	assert(failure("checks:\n  style: enabled") == "dlint.yaml(2:10): `checks.style` must be a block of settings");
+}
+
+/// `enabled: yes please` is rejected because it is not a boolean
+unittest
+{
+	assert(failure("checks:\n  style:\n    enabled: yes please")
+		== "dlint.yaml(3:14): `checks.style.enabled` must be a boolean (true or false)");
+}
+
+/// The setting `functions` on the check `style` is rejected with the settings that check accepts
+unittest
+{
+	assert(failure("checks:\n  style:\n    enabled: true\n    functions: [map]")
+		== "dlint.yaml(4:5): unknown setting `functions` for the check `style`; "
+		~ "expected one of enabled, skip_tests, include, exclude, module_name_regex");
+}
+
+/// `raw_loop.functions: map` is rejected because it is not a list
+unittest
+{
+	assert(failure("checks:\n  raw_loop:\n    enabled: true\n    functions: map")
+		== "dlint.yaml(4:16): `checks.raw_loop.functions` must be a list");
+}
+
+/// `long_line.max: wide` style values are rejected when the setting is a whole number
+unittest
+{
+	assert(failure("checks:\n  member_chain:\n    enabled: true\n    max: wide")
+		== "dlint.yaml(4:10): `checks.member_chain.max` must be a whole number");
+}
+
+/// The check `float_operator`, which has no effect, is rejected as unknown
+unittest
+{
+	assert(failure("checks:\n  float_operator:\n    enabled: true")
+		== "dlint.yaml(2:3): unknown check `float_operator`");
+}
+
+/// `format.brace_style: gnu` is rejected with the allowed styles
+unittest
+{
+	assert(failure("format:\n  brace_style: gnu")
+		== "dlint.yaml(2:16): `format.brace_style` must be one of allman, otbs, stroustrup, knr");
+}
+
+/// `format.tabs` is rejected with the settings `format` accepts
+unittest
+{
+	assert(failure("format:\n  tabs: 4") == "dlint.yaml(2:3): unknown format setting `tabs`; "
+		~ "expected one of max_line_length, brace_style, indentation, indentation_width, eol");
+}
+
+/// `format.indentation_width: -2` is rejected as negative
+unittest
+{
+	assert(failure("format:\n  indentation_width: -2")
+		== "dlint.yaml(2:22): `format.indentation_width` must not be negative");
+}
+
+/// An empty file gives space indentation of width 2 with otbs braces and the built-in check levels
+unittest
+{
+	const config = parseYamlConfig("");
+
+	assert([config.indentation_style, config.indentation_width.to!string, config.brace_style, config.style_check]
+		== ["space", "2", "otbs", "enabled"]);
+}
+
+/// `enabled: true` with `skip_tests: true` gives skip-unittest, and `enabled: false` wins over `skip_tests`
+unittest
+{
+	const config = parseYamlConfig(
+		"checks:\n  style:\n    enabled: true\n    skip_tests: true\n"
+		~ "  raw_loop:\n    enabled: false\n    skip_tests: true\n  missing_nogc:\n    enabled: true");
+
+	assert([config.style_check, config.raw_loop_check, config.missing_nogc_check]
+		== ["skip-unittest", "disabled", "enabled"]);
+}
+
+/// Lists become comma strings, and include and exclude become + and - module filters
+unittest
+{
+	const config = parseYamlConfig(
+		"checks:\n  raw_loop:\n    enabled: true\n    functions: [map, filter]\n"
+		~ "    include: [geo.algo.]\n    exclude: [geo.algo.clipper2.]\n"
+		~ "  member_chain:\n    enabled: true\n    max: 3\nformat:\n  max_line_length: 100");
+
+	assert(config.raw_loop_functions == "map,filter");
+	assert(config.filters.raw_loop_check == ["+geo.algo.", "-geo.algo.clipper2."]);
+	assert([config.max_member_chain, config.max_line_length] == [3, 100]);
+}
+
 /// The configuration a dlint.yaml starts from: the built-in check levels with space, 2 and otbs formatting
 StaticAnalysisConfig yamlDefaultConfig()
 {
@@ -484,6 +599,28 @@ string iniConfigToYaml(StaticAnalysisConfig config)
 	return toYaml(config, YamlSettings.changes);
 }
 
+/// A dscanner.ini with tabs, an empty brace style and one disabled check keeps tabs, width 4 and allman
+unittest
+{
+	auto config = defaultStaticAnalysisConfig();
+	config.brace_style = "";
+	config.final_attribute_check = Check.disabled;
+	config.filters.missing_nogc_check = ["+geo.algo."];
+	config.missing_nogc_check = Check.skipTests;
+
+	const yaml = iniConfigToYaml(config);
+
+	assert(yaml == "# Formatting that `dlint fix` writes\nformat:\n"
+		~ "  # Formatting brace style for automatic fixes (allman, otbs, stroustrup, knr)\n  brace_style: allman\n"
+		~ "  # Formatting indentation style for automatic fixes (tab, space)\n  indentation: tab\n"
+		~ "  # Formatting indentation width for automatic fixes (space count, otherwise how wide a tab is)\n"
+		~ "  indentation_width: 4\n\nchecks:\n"
+		~ "  # Check for functions not marked @nogc, skipping those whose attributes are inferred\n"
+		~ "  missing_nogc:\n    enabled: true\n    skip_tests: true\n    include: [geo.algo.]\n\n"
+		~ "  # Check for useless usage of the final attribute\n"
+		~ "  final_attribute:\n    enabled: false\n", yaml);
+}
+
 package string getField(const ref StaticAnalysisConfig config, string field)
 {
 	switch (field)
@@ -587,6 +724,26 @@ string toYaml(const StaticAnalysisConfig config, YamlSettings settings = YamlSet
 		~ (checkBlocks.length ? "checks:\n" ~ checkBlocks.join("\n") : "");
 }
 
+/// A configuration written in full reads back unchanged
+unittest
+{
+	auto config = yamlDefaultConfig();
+	config.style_check = Check.skipTests;
+	config.module_name_regex = `^[a-z']+$`;
+	config.non_final_class_extensible = "Base,Layer";
+	config.clone_ignore_literals = true;
+	config.filters.style_check = ["+geo.", "-geo.svg."];
+
+	assert(differences(parseYamlConfig(toYaml(config)), config) == "");
+	assert(differences(parseYamlConfig(toYaml(config, YamlSettings.changes)), config) == "");
+}
+
+/// Writing only the changes of an untouched configuration gives an empty text
+unittest
+{
+	assert(toYaml(yamlDefaultConfig(), YamlSettings.changes) == "");
+}
+
 private struct YamlWriter
 {
 	static bool hasModuleFilters(const string[] filters)
@@ -683,161 +840,4 @@ version (unittest)
 	{
 		return collectExceptionMsg(parseYamlConfig(text));
 	}
-}
-
-/// A top-level key `rules` is rejected with its position
-unittest
-{
-	assert(failure("rules: {}") == "dlint.yaml(1:1): unknown key `rules`; expected `format` or `checks`");
-}
-
-/// A check named `stile` is rejected as unknown
-unittest
-{
-	assert(failure("checks:\n  stile:\n    enabled: true") == "dlint.yaml(2:3): unknown check `stile`");
-}
-
-/// A check block without `enabled` is rejected
-unittest
-{
-	assert(failure("checks:\n  style:\n    skip_tests: true")
-		== "dlint.yaml(2:3): the check `style` needs an `enabled` setting");
-}
-
-/// A check written as `style: enabled` is rejected because it is not a block
-unittest
-{
-	assert(failure("checks:\n  style: enabled") == "dlint.yaml(2:10): `checks.style` must be a block of settings");
-}
-
-/// `enabled: yes please` is rejected because it is not a boolean
-unittest
-{
-	assert(failure("checks:\n  style:\n    enabled: yes please")
-		== "dlint.yaml(3:14): `checks.style.enabled` must be a boolean (true or false)");
-}
-
-/// The setting `functions` on the check `style` is rejected with the settings that check accepts
-unittest
-{
-	assert(failure("checks:\n  style:\n    enabled: true\n    functions: [map]")
-		== "dlint.yaml(4:5): unknown setting `functions` for the check `style`; "
-		~ "expected one of enabled, skip_tests, include, exclude, module_name_regex");
-}
-
-/// `raw_loop.functions: map` is rejected because it is not a list
-unittest
-{
-	assert(failure("checks:\n  raw_loop:\n    enabled: true\n    functions: map")
-		== "dlint.yaml(4:16): `checks.raw_loop.functions` must be a list");
-}
-
-/// `long_line.max: wide` style values are rejected when the setting is a whole number
-unittest
-{
-	assert(failure("checks:\n  member_chain:\n    enabled: true\n    max: wide")
-		== "dlint.yaml(4:10): `checks.member_chain.max` must be a whole number");
-}
-
-/// The check `float_operator`, which has no effect, is rejected as unknown
-unittest
-{
-	assert(failure("checks:\n  float_operator:\n    enabled: true")
-		== "dlint.yaml(2:3): unknown check `float_operator`");
-}
-
-/// `format.brace_style: gnu` is rejected with the allowed styles
-unittest
-{
-	assert(failure("format:\n  brace_style: gnu")
-		== "dlint.yaml(2:16): `format.brace_style` must be one of allman, otbs, stroustrup, knr");
-}
-
-/// `format.tabs` is rejected with the settings `format` accepts
-unittest
-{
-	assert(failure("format:\n  tabs: 4") == "dlint.yaml(2:3): unknown format setting `tabs`; "
-		~ "expected one of max_line_length, brace_style, indentation, indentation_width, eol");
-}
-
-/// `format.indentation_width: -2` is rejected as negative
-unittest
-{
-	assert(failure("format:\n  indentation_width: -2")
-		== "dlint.yaml(2:22): `format.indentation_width` must not be negative");
-}
-
-/// An empty file gives space indentation of width 2 with otbs braces and the built-in check levels
-unittest
-{
-	const config = parseYamlConfig("");
-
-	assert([config.indentation_style, config.indentation_width.to!string, config.brace_style, config.style_check]
-		== ["space", "2", "otbs", "enabled"]);
-}
-
-/// `enabled: true` with `skip_tests: true` gives skip-unittest, and `enabled: false` wins over `skip_tests`
-unittest
-{
-	const config = parseYamlConfig(
-		"checks:\n  style:\n    enabled: true\n    skip_tests: true\n"
-		~ "  raw_loop:\n    enabled: false\n    skip_tests: true\n  missing_nogc:\n    enabled: true");
-
-	assert([config.style_check, config.raw_loop_check, config.missing_nogc_check]
-		== ["skip-unittest", "disabled", "enabled"]);
-}
-
-/// Lists become comma strings, and include and exclude become + and - module filters
-unittest
-{
-	const config = parseYamlConfig(
-		"checks:\n  raw_loop:\n    enabled: true\n    functions: [map, filter]\n"
-		~ "    include: [geo.algo.]\n    exclude: [geo.algo.clipper2.]\n"
-		~ "  member_chain:\n    enabled: true\n    max: 3\nformat:\n  max_line_length: 100");
-
-	assert(config.raw_loop_functions == "map,filter");
-	assert(config.filters.raw_loop_check == ["+geo.algo.", "-geo.algo.clipper2."]);
-	assert([config.max_member_chain, config.max_line_length] == [3, 100]);
-}
-
-/// A configuration written in full reads back unchanged
-unittest
-{
-	auto config = yamlDefaultConfig();
-	config.style_check = Check.skipTests;
-	config.module_name_regex = `^[a-z']+$`;
-	config.non_final_class_extensible = "Base,Layer";
-	config.clone_ignore_literals = true;
-	config.filters.style_check = ["+geo.", "-geo.svg."];
-
-	assert(differences(parseYamlConfig(toYaml(config)), config) == "");
-	assert(differences(parseYamlConfig(toYaml(config, YamlSettings.changes)), config) == "");
-}
-
-/// Writing only the changes of an untouched configuration gives an empty text
-unittest
-{
-	assert(toYaml(yamlDefaultConfig(), YamlSettings.changes) == "");
-}
-
-/// A dscanner.ini with tabs, an empty brace style and one disabled check keeps tabs, width 4 and allman
-unittest
-{
-	auto config = defaultStaticAnalysisConfig();
-	config.brace_style = "";
-	config.final_attribute_check = Check.disabled;
-	config.filters.missing_nogc_check = ["+geo.algo."];
-	config.missing_nogc_check = Check.skipTests;
-
-	const yaml = iniConfigToYaml(config);
-
-	assert(yaml == "# Formatting that `dlint fix` writes\nformat:\n"
-		~ "  # Formatting brace style for automatic fixes (allman, otbs, stroustrup, knr)\n  brace_style: allman\n"
-		~ "  # Formatting indentation style for automatic fixes (tab, space)\n  indentation: tab\n"
-		~ "  # Formatting indentation width for automatic fixes (space count, otherwise how wide a tab is)\n"
-		~ "  indentation_width: 4\n\nchecks:\n"
-		~ "  # Check for functions not marked @nogc, skipping those whose attributes are inferred\n"
-		~ "  missing_nogc:\n    enabled: true\n    skip_tests: true\n    include: [geo.algo.]\n\n"
-		~ "  # Check for useless usage of the final attribute\n"
-		~ "  final_attribute:\n    enabled: false\n", yaml);
 }

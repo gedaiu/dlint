@@ -66,6 +66,50 @@ ConvertedConfig convertIniConfig(string requestedPath, string folder)
 	return ConvertedConfig(iniPath, yamlPath);
 }
 
+/// Converting without a dscanner.ini fails and names the folder
+unittest
+{
+	import std.exception : collectExceptionMsg;
+
+	inFolderWith([], (folder) {
+		assert(collectExceptionMsg(convertIniConfig(null, folder))
+			== "No dscanner.ini found in " ~ folder ~ " or any of its parent folders.");
+	});
+}
+
+/// Converting a requested dscanner.ini that is missing fails and names the file
+unittest
+{
+	import std.exception : collectExceptionMsg;
+
+	inFolderWith([], (folder) {
+		const missing = buildPath(folder, "dscanner.ini");
+		assert(collectExceptionMsg(convertIniConfig(missing, folder)) == missing ~ " does not exist.");
+	});
+}
+
+/// Converting next to a dlint.yaml fails
+unittest
+{
+	assert(conversionErrorNextTo("dlint.yaml") == buildPath(".", "dlint.yaml") ~ " already exists.");
+}
+
+/// Converting next to a dscanner.yaml, which the new file would override, fails
+unittest
+{
+	assert(conversionErrorNextTo("dscanner.yaml") == buildPath(".", "dscanner.yaml") ~ " already exists.");
+}
+
+/// Converting a dscanner.ini of a parent folder writes the dlint.yaml next to it
+unittest
+{
+	inFolderWith(["dscanner.ini", "source/app.d"], (folder) {
+		const converted = convertIniConfig(null, buildPath(folder, "source"));
+		assert(converted == ConvertedConfig(buildPath(folder, "dscanner.ini"), buildPath(folder, "dlint.yaml")));
+		assert(exists(converted.yamlPath));
+	});
+}
+
 /// The files of a conversion
 struct ConvertedConfig
 {
@@ -98,6 +142,30 @@ string configurationLocation(string folder)
 	return legacy is null ? defaultConfigTarget(folder) : legacy;
 }
 
+version (useXDG)
+{
+	/// The user configuration of D-Scanner is read until there is one for dlint, and is never written
+	unittest
+	{
+		import std.file : mkdirRecurse;
+		import std.process : environment;
+
+		const previous = environment.get("XDG_CONFIG_HOME", null);
+		scope (exit) environment["XDG_CONFIG_HOME"] = previous;
+
+		inFolderWith(["dscanner/dscanner.ini"], (folder) {
+			environment["XDG_CONFIG_HOME"] = folder;
+			const target = buildPath(folder, "dlint", "dlint.yaml");
+			assert(configurationLocation(folder) == buildPath(folder, "dscanner", "dscanner.ini"));
+			assert(defaultConfigTarget(folder) == target);
+
+			mkdirRecurse(dirName(target));
+			write(target, "");
+			assert(configurationLocation(folder) == target);
+		});
+	}
+}
+
 /// Returns: where a default configuration is written, which is next to the project configuration if there is one
 string defaultConfigTarget(string folder)
 {
@@ -110,6 +178,20 @@ string defaultConfigTarget(string folder)
 string findProjectConfig(string folder)
 {
 	return ConfigurationFolder.nearestFile(folder, CONFIG_FILE_NAMES);
+}
+
+/// Configuration files are used in the order dlint, dscanner, ini
+unittest
+{
+	assert(lookupOrder() == ["dlint.yaml", "dlint.yml", "dscanner.yaml", "dscanner.yml", "dscanner.ini"]);
+}
+
+/// The dscanner.ini of a folder wins over the dlint.yaml of its parent
+unittest
+{
+	inFolderWith(["dlint.yaml", "library/dscanner.ini"], (folder) {
+		assert(findProjectConfig(buildPath(folder, "library")) == buildPath(folder, "library", "dscanner.ini"));
+	});
 }
 
 /// Returns: the absolute paths listed in the .dlintignore next to the project configuration of a folder
@@ -145,6 +227,24 @@ string[] ignoredPaths(string folder)
 	}
 
 	return ignored.data;
+}
+
+/// A folder without a .dlintignore ignores nothing
+unittest
+{
+	inFolderWith(["dlint.yaml"], (folder) {
+		assert(ignoredPaths(folder) == []);
+	});
+}
+
+/// The .dlintignore of a parent configuration lists paths, without blank lines and comments
+unittest
+{
+	inFolderWith(["dlint.yaml", "source/app.d"], (folder) {
+		write(buildPath(folder, ".dlintignore"), "# third party\r\n\r\n  vendor/ \r\nsource/app.d\n");
+		assert(ignoredPaths(buildPath(folder, "source"))
+			== [buildPath(folder, "vendor"), buildPath(folder, "source", "app.d")]);
+	});
 }
 
 private struct ConfigurationFolder
@@ -233,46 +333,6 @@ version (unittest)
 	}
 }
 
-/// A folder without a .dlintignore ignores nothing
-unittest
-{
-	inFolderWith(["dlint.yaml"], (folder) {
-		assert(ignoredPaths(folder) == []);
-	});
-}
-
-/// The .dlintignore of a parent configuration lists paths, without blank lines and comments
-unittest
-{
-	inFolderWith(["dlint.yaml", "source/app.d"], (folder) {
-		write(buildPath(folder, ".dlintignore"), "# third party\r\n\r\n  vendor/ \r\nsource/app.d\n");
-		assert(ignoredPaths(buildPath(folder, "source"))
-			== [buildPath(folder, "vendor"), buildPath(folder, "source", "app.d")]);
-	});
-}
-
-/// Converting without a dscanner.ini fails and names the folder
-unittest
-{
-	import std.exception : collectExceptionMsg;
-
-	inFolderWith([], (folder) {
-		assert(collectExceptionMsg(convertIniConfig(null, folder))
-			== "No dscanner.ini found in " ~ folder ~ " or any of its parent folders.");
-	});
-}
-
-/// Converting a requested dscanner.ini that is missing fails and names the file
-unittest
-{
-	import std.exception : collectExceptionMsg;
-
-	inFolderWith([], (folder) {
-		const missing = buildPath(folder, "dscanner.ini");
-		assert(collectExceptionMsg(convertIniConfig(missing, folder)) == missing ~ " does not exist.");
-	});
-}
-
 version (unittest)
 {
 	/// The error of converting a dscanner.ini next to a file with the given name, with the folder left out
@@ -305,65 +365,5 @@ version (unittest)
 			}
 		});
 		return order;
-	}
-}
-
-/// Converting next to a dlint.yaml fails
-unittest
-{
-	assert(conversionErrorNextTo("dlint.yaml") == buildPath(".", "dlint.yaml") ~ " already exists.");
-}
-
-/// Converting next to a dscanner.yaml, which the new file would override, fails
-unittest
-{
-	assert(conversionErrorNextTo("dscanner.yaml") == buildPath(".", "dscanner.yaml") ~ " already exists.");
-}
-
-/// Converting a dscanner.ini of a parent folder writes the dlint.yaml next to it
-unittest
-{
-	inFolderWith(["dscanner.ini", "source/app.d"], (folder) {
-		const converted = convertIniConfig(null, buildPath(folder, "source"));
-		assert(converted == ConvertedConfig(buildPath(folder, "dscanner.ini"), buildPath(folder, "dlint.yaml")));
-		assert(exists(converted.yamlPath));
-	});
-}
-
-/// Configuration files are used in the order dlint, dscanner, ini
-unittest
-{
-	assert(lookupOrder() == ["dlint.yaml", "dlint.yml", "dscanner.yaml", "dscanner.yml", "dscanner.ini"]);
-}
-
-/// The dscanner.ini of a folder wins over the dlint.yaml of its parent
-unittest
-{
-	inFolderWith(["dlint.yaml", "library/dscanner.ini"], (folder) {
-		assert(findProjectConfig(buildPath(folder, "library")) == buildPath(folder, "library", "dscanner.ini"));
-	});
-}
-
-version (useXDG)
-{
-	/// The user configuration of D-Scanner is read until there is one for dlint, and is never written
-	unittest
-	{
-		import std.file : mkdirRecurse;
-		import std.process : environment;
-
-		const previous = environment.get("XDG_CONFIG_HOME", null);
-		scope (exit) environment["XDG_CONFIG_HOME"] = previous;
-
-		inFolderWith(["dscanner/dscanner.ini"], (folder) {
-			environment["XDG_CONFIG_HOME"] = folder;
-			const target = buildPath(folder, "dlint", "dlint.yaml");
-			assert(configurationLocation(folder) == buildPath(folder, "dscanner", "dscanner.ini"));
-			assert(defaultConfigTarget(folder) == target);
-
-			mkdirRecurse(dirName(target));
-			write(target, "");
-			assert(configurationLocation(folder) == target);
-		});
 	}
 }

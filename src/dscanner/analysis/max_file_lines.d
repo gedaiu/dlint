@@ -5,9 +5,8 @@ import dscanner.analysis.source_range : Comments, SourceToken, endsLineBreak, is
 	unittestExtents;
 import dmd.tokens : TOK;
 import std.algorithm.comparison : among, min;
-import std.algorithm.iteration : filter;
-import std.algorithm.searching : any, startsWith;
-import std.array : array;
+import std.algorithm.searching : startsWith;
+import std.array : appender;
 import std.format : format;
 import std.string : strip, stripRight;
 
@@ -31,12 +30,8 @@ extern (C++) final class MaxFileLinesCheck(AST) : BaseAnalyzerDmd
 	override void visit(AST.Module mod)
 	{
 		const isSkippingTests = testCode == TestCode.skip;
-		auto lines = linesOf(source);
-
-		if (isSkippingTests)
-		{
-			lines = linesOutside(source, lines, unittestDeclarations(source));
-		}
+		auto text = SourceText(source);
+		const lines = isSkippingTests ? text.linesOutsideUnittests : text.lines;
 
 		if (lines.length <= maxLines)
 		{
@@ -44,122 +39,145 @@ extern (C++) final class MaxFileLinesCheck(AST) : BaseAnalyzerDmd
 		}
 
 		const counted = isSkippingTests ? " outside unittest blocks" : "";
-		addErrorMessage(contentOf(source, lines[maxLines]), KEY,
+		addErrorMessage(text.contentOf(lines[maxLines]), KEY,
 			format!MESSAGE(lines.length, counted, maxLines));
 	}
 }
 
-/// `[start, end)` of every physical line, its line break included
-private size_t[2][] linesOf(const(char)[] source)
+/// The physical lines of a file, as `[start, end)` offsets that include the line break
+private struct SourceText
 {
-	import std.array : appender;
+	const(char)[] source;
 
-	auto lines = appender!(size_t[2][])();
-	size_t start;
-
-	foreach (index; 0 .. source.length)
+	size_t[2][] lines()
 	{
-		const isFirstOfPair = source[index .. $].startsWith("\r\n");
+		auto found = appender!(size_t[2][])();
+		size_t start;
 
-		if (!endsLineBreak(source, index) || isFirstOfPair)
+		foreach (index; 0 .. source.length)
 		{
-			continue;
+			const isFirstOfPair = source[index .. $].startsWith("\r\n");
+
+			if (!endsLineBreak(source, index) || isFirstOfPair)
+			{
+				continue;
+			}
+
+			const size_t[2] line = [start, index + 1];
+			found.put(line);
+			start = index + 1;
 		}
 
-		const size_t[2] line = [start, index + 1];
-		lines.put(line);
-		start = index + 1;
-	}
-
-	if (start < source.length)
-	{
-		const size_t[2] line = [start, source.length];
-		lines.put(line);
-	}
-
-	return lines.data;
-}
-
-/// The lines that hold something besides the `skipped` ranges and comments that trail them
-private size_t[2][] linesOutside(const(char)[] source, size_t[2][] lines, const size_t[2][] skipped)
-{
-	auto remainder = source.dup;
-
-	foreach (range; skipped)
-	{
-		blankOut(remainder[range[0] .. range[1]]);
-	}
-
-	bool isLeftOut(size_t[2] line)
-	{
-		const rest = remainder[line[0] .. line[1]].strip;
-		return skipped.any!(range => range[0] < line[1] && range[1] > line[0])
-			&& (rest.length == 0 || rest.startsWith("//"));
-	}
-
-	return lines.filter!(line => !isLeftOut(line)).array;
-}
-
-/// Every unittest block, from its doc comment or first attribute to the closing brace
-private size_t[2][] unittestDeclarations(const(char)[] source)
-{
-	auto extents = unittestExtents(source);
-	size_t next;
-	size_t prefix = size_t.max;
-
-	foreach (token; tokensFrom(source, 0, Comments.include))
-	{
-		if (next == extents.length)
+		if (start < source.length)
 		{
-			break;
+			const size_t[2] line = [start, source.length];
+			found.put(line);
 		}
 
-		if (token.start == extents[next][0])
-		{
-			extents[next][0] = min(prefix, token.start);
-			next++;
-			prefix = size_t.max;
-			continue;
-		}
-
-		if (token.value.among(TOK.leftCurly, TOK.rightCurly, TOK.semicolon, TOK.colon))
-		{
-			prefix = size_t.max;
-			continue;
-		}
-
-		if (prefix == size_t.max && (token.value != TOK.comment || isOwnDocComment(source, token)))
-		{
-			prefix = token.start;
-		}
+		return found.data;
 	}
 
-	return extents;
-}
-
-private bool isOwnDocComment(const(char)[] source, SourceToken comment)
-{
-	const text = source[comment.start .. comment.end];
-	const isDocComment = text.startsWith("///", "/++") || (text.startsWith("/**") && text != "/**/");
-	return isDocComment && isWhitespace(source[lineStartOf(source, comment.start) .. comment.start]);
-}
-
-/// The line without its surrounding whitespace
-private size_t[2] contentOf(const(char)[] source, size_t[2] line)
-{
-	const text = source[line[0] .. line[1]];
-	const end = line[0] + text.stripRight.length;
-	return [end - text.strip.length, end];
-}
-
-/// Replaces everything but the line breaks with spaces
-private void blankOut(char[] text)
-{
-	foreach (ref character; text)
+	/// The lines that hold something besides unittest blocks and the comments that trail them
+	size_t[2][] linesOutsideUnittests()
 	{
-		if (character != '\n' && character != '\r')
+		const unittests = unittestDeclarations();
+		auto remainder = source.dup;
+
+		foreach (range; unittests)
 		{
-			character = ' ';
+			blankOut(remainder[range[0] .. range[1]]);
+		}
+
+		auto kept = appender!(size_t[2][])();
+
+		foreach (line; lines)
+		{
+			const rest = remainder[line[0] .. line[1]].strip;
+			const isBlankedOrComment = rest.length == 0 || rest.startsWith("//");
+
+			if (!isBlankedOrComment || !overlaps(unittests, line))
+			{
+				kept.put(line);
+			}
+		}
+
+		return kept.data;
+	}
+
+	/// The line without its surrounding whitespace
+	size_t[2] contentOf(const size_t[2] line)
+	{
+		const text = source[line[0] .. line[1]];
+		const end = line[0] + text.stripRight.length;
+		return [end - text.strip.length, end];
+	}
+
+	/// Every unittest block, from its doc comment or first attribute to the closing brace
+	size_t[2][] unittestDeclarations()
+	{
+		auto extents = unittestExtents(source);
+		size_t next;
+		size_t prefix = size_t.max;
+
+		foreach (token; tokensFrom(source, 0, Comments.include))
+		{
+			if (next == extents.length)
+			{
+				break;
+			}
+
+			if (token.start == extents[next][0])
+			{
+				extents[next][0] = min(prefix, token.start);
+				next++;
+				prefix = size_t.max;
+				continue;
+			}
+
+			if (token.value.among(TOK.leftCurly, TOK.rightCurly, TOK.semicolon, TOK.colon))
+			{
+				prefix = size_t.max;
+				continue;
+			}
+
+			if (prefix == size_t.max && (token.value != TOK.comment || isOwnDocComment(token)))
+			{
+				prefix = token.start;
+			}
+		}
+
+		return extents;
+	}
+
+	bool isOwnDocComment(SourceToken comment)
+	{
+		const text = source[comment.start .. comment.end];
+		const isDocComment = text.startsWith("///", "/++") || (text.startsWith("/**") && text != "/**/");
+		return isDocComment && isWhitespace(source[lineStartOf(source, comment.start) .. comment.start]);
+	}
+
+	static bool overlaps(const size_t[2][] ranges, const size_t[2] line)
+	{
+		foreach (range; ranges)
+		{
+			if (range[0] < line[1] && range[1] > line[0])
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/// Replaces everything but the line breaks with spaces
+	static void blankOut(char[] text)
+	{
+		foreach (ref character; text)
+		{
+			if (character != '\n' && character != '\r')
+			{
+				character = ' ';
+			}
 		}
 	}
 }

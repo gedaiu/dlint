@@ -131,6 +131,40 @@ extern (C++) final class CrossLayerImportCheck(AST) : BaseAnalyzerDmd
 	}
 }
 
+/// A layers.json that is not a layer configuration fails with its name, the reason and a way out
+unittest
+{
+	import std.exception : collectExceptionMsg;
+	import std.file : deleteme, mkdirRecurse, rmdirRecurse, write;
+	import std.path : buildPath;
+	import dmd.astcodegen : ASTCodegen;
+
+	const project = deleteme ~ "-layers-project";
+	const dataFile = buildPath(project, "layers.json");
+	const sourceFile = buildPath(project, "source", "app.d");
+	mkdirRecurse(buildPath(project, "source"));
+	scope (exit)
+		rmdirRecurse(project);
+
+	write(dataFile, `{"layers": {"building": {"fields": {"render_height": "height"}}}}`);
+
+	assert(collectExceptionMsg!LayersFileException(new CrossLayerImportCheck!ASTCodegen(sourceFile))
+		== dataFile ~ ": `layers.building.fields` has unknown key(s) render_height\n"
+		~ "It was picked up as the nearest layers.json above " ~ sourceFile ~ ". If it is not a layer "
+		~ "configuration, set `cross_layer_import.layers_file` in dlint.yaml to the one that is, or disable "
+		~ "`cross_layer_import`.");
+
+	assert(collectExceptionMsg!LayersFileException(
+		new CrossLayerImportCheck!ASTCodegen(sourceFile, TestCode.analyse, dataFile))
+		== dataFile ~ ": `layers.building.fields` has unknown key(s) render_height");
+
+	write(dataFile, `not json`);
+
+	assert(collectExceptionMsg!LayersFileException(
+		new CrossLayerImportCheck!ASTCodegen(sourceFile, TestCode.analyse, dataFile))
+		== dataFile ~ ": it is not valid JSON");
+}
+
 /// One layer's permissions: what it may import, and what its tests may also import
 struct LayerEntry
 {
@@ -546,38 +580,4 @@ unittest
 	), sac);
 
 	stderr.writeln("Unittest for CrossLayerImportCheck passed.");
-}
-
-/// A layers.json that is not a layer configuration fails with its name, the reason and a way out
-unittest
-{
-	import std.exception : collectExceptionMsg;
-	import std.file : deleteme, mkdirRecurse, rmdirRecurse, write;
-	import std.path : buildPath;
-	import dmd.astcodegen : ASTCodegen;
-
-	const project = deleteme ~ "-layers-project";
-	const dataFile = buildPath(project, "layers.json");
-	const sourceFile = buildPath(project, "source", "app.d");
-	mkdirRecurse(buildPath(project, "source"));
-	scope (exit)
-		rmdirRecurse(project);
-
-	write(dataFile, `{"layers": {"building": {"fields": {"render_height": "height"}}}}`);
-
-	assert(collectExceptionMsg!LayersFileException(new CrossLayerImportCheck!ASTCodegen(sourceFile))
-		== dataFile ~ ": `layers.building.fields` has unknown key(s) render_height\n"
-		~ "It was picked up as the nearest layers.json above " ~ sourceFile ~ ". If it is not a layer "
-		~ "configuration, set `cross_layer_import.layers_file` in dlint.yaml to the one that is, or disable "
-		~ "`cross_layer_import`.");
-
-	assert(collectExceptionMsg!LayersFileException(
-		new CrossLayerImportCheck!ASTCodegen(sourceFile, TestCode.analyse, dataFile))
-		== dataFile ~ ": `layers.building.fields` has unknown key(s) render_height");
-
-	write(dataFile, `not json`);
-
-	assert(collectExceptionMsg!LayersFileException(
-		new CrossLayerImportCheck!ASTCodegen(sourceFile, TestCode.analyse, dataFile))
-		== dataFile ~ ": it is not valid JSON");
 }
